@@ -18,7 +18,6 @@ impl AblePrompt.on_cancel with Cancel entry {
     visitor.handled = True;
 }
 
-
 impl _clamp(n: int, lo: int, hi: int) -> int {
     if n < lo {
         return lo;
@@ -29,21 +28,14 @@ impl _clamp(n: int, lo: int, hi: int) -> int {
     return n;
 }
 
-
 impl editor_has_selection(prompt: Prompt) -> bool {
-    return (
-        prompt.sel_anchor >= 0
-        and prompt.sel_end >= 0
-        and prompt.sel_anchor != prompt.sel_end
-    );
+    return (prompt.sel_anchor >= 0 and prompt.sel_end >= 0 and prompt.sel_anchor != prompt.sel_end);
 }
-
 
 impl editor_clear_selection(prompt: Prompt) {
     prompt.sel_anchor = -1;
     prompt.sel_end = -1;
 }
-
 
 impl _delete_selection(prompt: Prompt) {
     if not editor_has_selection(prompt) {
@@ -55,7 +47,6 @@ impl _delete_selection(prompt: Prompt) {
     prompt.caret = a;
     editor_clear_selection(prompt);
 }
-
 
 impl editor_insert(prompt: Prompt, text: str) {
     if not text {
@@ -70,7 +61,6 @@ impl editor_insert(prompt: Prompt, text: str) {
     prompt.history_index = -1;
 }
 
-
 impl editor_backspace(prompt: Prompt) {
     if editor_has_selection(prompt) {
         _delete_selection(prompt);
@@ -84,7 +74,6 @@ impl editor_backspace(prompt: Prompt) {
     prompt.caret = i - 1;
 }
 
-
 impl editor_delete_forward(prompt: Prompt) {
     if editor_has_selection(prompt) {
         _delete_selection(prompt);
@@ -97,28 +86,23 @@ impl editor_delete_forward(prompt: Prompt) {
     prompt.draft = prompt.draft[:i] + prompt.draft[i + 1:];
 }
 
-
 impl editor_move_left(prompt: Prompt) {
     editor_clear_selection(prompt);
     prompt.caret = _clamp(prompt.caret - 1, 0, len(prompt.draft));
 }
-
 
 impl editor_move_right(prompt: Prompt) {
     editor_clear_selection(prompt);
     prompt.caret = _clamp(prompt.caret + 1, 0, len(prompt.draft));
 }
 
-
 impl editor_move_left_display(prompt: Prompt) {
     editor_clear_selection(prompt);
     if prompt.caret <= 0 {
         return;
     }
-
     prompt.caret = prompt.caret - 1;
 }
-
 
 impl editor_move_right_display(prompt: Prompt) {
     editor_clear_selection(prompt);
@@ -128,17 +112,14 @@ impl editor_move_right_display(prompt: Prompt) {
     prompt.caret = prompt.caret + 1;
 }
 
-
 impl editor_move_home(prompt: Prompt) {
     editor_clear_selection(prompt);
-
     i = prompt.caret;
     while i > 0 and prompt.draft[i - 1] != "\n" {
         i -= 1;
     }
     prompt.caret = i;
 }
-
 
 impl editor_move_end(prompt: Prompt) {
     editor_clear_selection(prompt);
@@ -150,10 +131,134 @@ impl editor_move_end(prompt: Prompt) {
     prompt.caret = i;
 }
 
+impl editor_move_word_left(prompt: Prompt) {
+    editor_clear_selection(prompt);
+    i = _clamp(prompt.caret, 0, len(prompt.draft));
+    while i > 0 and prompt.draft[i - 1] == " " {
+        i -= 1;
+    }
+    while i > 0 and prompt.draft[i - 1] != " " and prompt.draft[i - 1] != "\n" {
+        i -= 1;
+    }
+    prompt.caret = i;
+}
+
+impl editor_move_word_right(prompt: Prompt) {
+    editor_clear_selection(prompt);
+    i = _clamp(prompt.caret, 0, len(prompt.draft));
+    while i < len(prompt.draft) and prompt.draft[i] != " " and prompt.draft[i] != "\n" {
+        i += 1;
+    }
+    while i < len(prompt.draft) and prompt.draft[i] == " " {
+        i += 1;
+    }
+    prompt.caret = i;
+}
+
+impl editor_kill_to_end(prompt: Prompt) {
+    if editor_has_selection(prompt) {
+        a = min(prompt.sel_anchor, prompt.sel_end);
+        b = max(prompt.sel_anchor, prompt.sel_end);
+        prompt.kill_buffer = prompt.draft[a:b];
+        _delete_selection(prompt);
+        return;
+    }
+    end = prompt.caret;
+    while end < len(prompt.draft) and prompt.draft[end] != "\n" {
+        end += 1;
+    }
+    if end > prompt.caret {
+        prompt.kill_buffer = prompt.draft[prompt.caret:end];
+        prompt.draft = prompt.draft[:prompt.caret] + prompt.draft[end:];
+    }
+}
+
+impl editor_kill_to_start(prompt: Prompt) {
+    if editor_has_selection(prompt) {
+        a = min(prompt.sel_anchor, prompt.sel_end);
+        b = max(prompt.sel_anchor, prompt.sel_end);
+        prompt.kill_buffer = prompt.draft[a:b];
+        _delete_selection(prompt);
+        return;
+    }
+    start = prompt.caret;
+    while start > 0 and prompt.draft[start - 1] != "\n" {
+        start -= 1;
+    }
+    if start < prompt.caret {
+        prompt.kill_buffer = prompt.draft[start:prompt.caret];
+        prompt.draft = prompt.draft[:start] + prompt.draft[prompt.caret:];
+        prompt.caret = start;
+    }
+}
+
+impl editor_kill_word_left(prompt: Prompt) {
+    if editor_has_selection(prompt) {
+        editor_kill_to_start(prompt);
+        return;
+    }
+    end = prompt.caret;
+    start = end;
+    while start > 0 and prompt.draft[start - 1] == " " {
+        start -= 1;
+    }
+    while start > 0 and prompt.draft[start - 1] != " " and prompt.draft[start - 1] != "\n" {
+        start -= 1;
+    }
+    if start < end {
+        prompt.kill_buffer = prompt.draft[start:end];
+        prompt.draft = prompt.draft[:start] + prompt.draft[end:];
+        prompt.caret = start;
+    }
+}
+
+impl editor_kill_word_right(prompt: Prompt) {
+    if editor_has_selection(prompt) {
+        editor_kill_to_end(prompt);
+        return;
+    }
+    start = prompt.caret;
+    end = start;
+    while end < len(prompt.draft) and prompt.draft[end] == " " {
+        end += 1;
+    }
+    while end < len(prompt.draft) and prompt.draft[end] != " " and prompt.draft[end] != "\n" {
+        end += 1;
+    }
+    if end > start {
+        prompt.kill_buffer = prompt.draft[start:end];
+        prompt.draft = prompt.draft[:start] + prompt.draft[end:];
+    }
+}
+
+impl editor_yank(prompt: Prompt) {
+    editor_insert(prompt, prompt.kill_buffer);
+}
+
+impl editor_transpose(prompt: Prompt) {
+    n = len(prompt.draft);
+    if n < 2 {
+        return;
+    }
+    i = _clamp(prompt.caret, 0, n);
+    if i == 0 {
+        return;
+    }
+    if i == n {
+        i -= 1;
+    }
+    left = i - 1;
+    right = i;
+    prompt.draft = prompt.draft[:left]
+        + prompt.draft[right]
+        + prompt.draft[left]
+        + prompt.draft[right + 1:];
+    prompt.caret = min(n, right + 1);
+    editor_clear_selection(prompt);
+}
 
 impl editor_move_up(prompt: Prompt) {
     editor_clear_selection(prompt);
-
     line_start = prompt.caret;
     while line_start > 0 and prompt.draft[line_start - 1] != "\n" {
         line_start -= 1;
@@ -171,7 +276,6 @@ impl editor_move_up(prompt: Prompt) {
     prev_len = prev_end - prev_start;
     prompt.caret = prev_start + min(col, prev_len);
 }
-
 
 impl editor_move_down(prompt: Prompt) {
     editor_clear_selection(prompt);
@@ -198,7 +302,6 @@ impl editor_move_down(prompt: Prompt) {
     prompt.caret = next_start + min(col, next_len);
 }
 
-
 impl editor_caret_display_col(prompt: Prompt) -> int {
     line_start = prompt.caret;
     while line_start > 0 and prompt.draft[line_start - 1] != "\n" {
@@ -207,7 +310,6 @@ impl editor_caret_display_col(prompt: Prompt) -> int {
     prefix = prompt.draft[line_start:prompt.caret];
     return display_width(prefix);
 }
-
 
 impl editor_history_prev(prompt: Prompt) {
     if not prompt.history {
@@ -222,7 +324,6 @@ impl editor_history_prev(prompt: Prompt) {
     prompt.caret = len(prompt.draft);
     editor_clear_selection(prompt);
 }
-
 
 impl editor_history_next(prompt: Prompt) {
     if prompt.history_index < 0 {
@@ -241,7 +342,6 @@ impl editor_history_next(prompt: Prompt) {
     editor_clear_selection(prompt);
 }
 
-
 impl editor_submit(prompt: Prompt) -> str {
     text = prompt.draft;
     if text {
@@ -253,7 +353,6 @@ impl editor_submit(prompt: Prompt) -> str {
     editor_clear_selection(prompt);
     return text;
 }
-
 
 impl editor_set_selection(prompt: Prompt, anchor: int, end: int) {
     n = len(prompt.draft);

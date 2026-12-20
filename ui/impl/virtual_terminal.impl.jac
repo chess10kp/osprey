@@ -1,4 +1,28 @@
-impl VirtualTerminal.postinit {
+impl VirtualTerminal.init(
+    columns: int = 80,
+    rows: int = 24,
+    on_input: any = None,
+    on_resize: any = None,
+    on_interrupt: any = None,
+) {
+    self.columns = columns;
+    self.rows = rows;
+    self.on_input = on_input;
+    self.on_resize = on_resize;
+    self.on_interrupt = on_interrupt;
+    self.writes = [];
+    self.input_queue = [];
+    self.resize_events = [];
+    self.interrupt_count = 0;
+    self.exception_exits = 0;
+    self.cursor_row = 0;
+    self.cursor_col = 0;
+    self.started = False;
+    self.restored = True;
+    self.alternate_screen = False;
+    self.bracketed_paste = False;
+    self.cursor_visible = True;
+    self.sync_active = False;
     self._reset_cells();
 }
 
@@ -61,9 +85,9 @@ impl VirtualTerminal.stop {
 
 impl VirtualTerminal.inject(data: str) {
     self.input_queue.append(data);
-    received = self.on_input;
-    if received is not None {
-        received(data);
+    if self.on_input is not None {
+        on_input: Callable = self.on_input;
+        on_input(data);
     }
 }
 
@@ -72,22 +96,21 @@ impl VirtualTerminal.inject_resize(columns: int, rows: int) {
     self.rows = rows;
     self.resize_events.append((columns, rows));
     self._reset_cells();
-    resized = self.on_resize;
-    if resized is not None {
-        resized(columns, rows);
+    if self.on_resize is not None {
+        self.on_resize(columns, rows);
     }
 }
 
 impl VirtualTerminal.inject_sigint {
     self.interrupt_count += 1;
     self.restore();
-    interrupted = self.on_interrupt;
-    if interrupted is not None {
-        interrupted();
+    if self.on_interrupt is not None {
+        on_interrupt: Callable = self.on_interrupt;
+        on_interrupt();
     }
 }
 
-impl VirtualTerminal.run_with_exception_guard(body: Callable[[VirtualTerminal], None]) {
+impl VirtualTerminal.run_with_exception_guard(body: any) {
     self.start();
     try {
         body(self);
@@ -203,7 +226,6 @@ impl VirtualTerminal._apply_output(data: str) {
                 i += len(SHOW_CURSOR);
                 continue;
             }
-
             if i + 1 < len(data) and data[i + 1] == "[" {
                 j = i + 2;
                 while j < len(data) {

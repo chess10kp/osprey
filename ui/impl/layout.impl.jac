@@ -2,7 +2,6 @@ impl _fail(diagnostics: list[LayoutDiagnostic]) -> LayoutResult {
     return LayoutResult(ok=False, frame=None, diagnostics=diagnostics);
 }
 
-
 impl _overflow_warning(node_ids: list[str]) -> LayoutDiagnostic {
     return LayoutDiagnostic(
         code=LayoutError.OVERFLOW,
@@ -11,7 +10,6 @@ impl _overflow_warning(node_ids: list[str]) -> LayoutDiagnostic {
         node_ids=node_ids,
     );
 }
-
 
 impl _child_ids(scope_order: list[_ScopedNode], parent_id: str) -> list[str] {
     out: list[str] = [];
@@ -22,7 +20,6 @@ impl _child_ids(scope_order: list[_ScopedNode], parent_id: str) -> list[str] {
     }
     return out;
 }
-
 
 impl _place_axis(
     result: CompileResult,
@@ -59,7 +56,7 @@ impl _place_axis(
                     severity=LayoutSeverity.ERROR,
                     message="partition child order misaligned with scope walk",
                     node_ids=[parent_id],
-                )
+                ),
             );
         }
     }
@@ -116,9 +113,8 @@ impl _place_axis(
     }
 }
 
-
 impl _structural_naturals(
-    order: list[_ScopedNode], state: LayoutState, wrap_widths: dict[str, int],
+    order: list[_ScopedNode], state: LayoutState, wrap_widths: dict[str, int]
 ) -> dict[str, Size] {
     out: dict[str, Size] = {};
     rev: list[_ScopedNode] = [];
@@ -144,7 +140,7 @@ impl _structural_naturals(
 
         kids = _child_ids(order, id_str);
         if spec is None or len(kids) == 0 {
-            out[id_str] = Size(width=natural_width(lines), height=leaf_h,);
+            out[id_str] = Size(width=natural_width(lines), height=leaf_h);
             continue;
         }
         flow_horiz = False;
@@ -159,12 +155,10 @@ impl _structural_naturals(
             kid_h: float = float(nat.height);
             kspec = state.specs.get(kid_id);
             if kspec is not None {
-                if kspec.width.mode == SizeMode.FIXED
-                    and kspec.width.preferred is not None {
+                if kspec.width.mode == SizeMode.FIXED and kspec.width.preferred is not None {
                     kid_w = kspec.width.preferred;
                 }
-                if kspec.height.mode == SizeMode.FIXED
-                    and kspec.height.preferred is not None {
+                if kspec.height.mode == SizeMode.FIXED and kspec.height.preferred is not None {
                     kid_h = kspec.height.preferred;
                 }
             }
@@ -181,136 +175,28 @@ impl _structural_naturals(
             }
         }
         if flow_horiz {
-            out[id_str] = Size(width=int(sum_flow), height=int(max_cross),);
+            out[id_str] = Size(width=int(sum_flow), height=int(max_cross));
         } else {
-            out[id_str] = Size(width=int(max_cross), height=int(sum_flow),);
+            out[id_str] = Size(width=int(max_cross), height=int(sum_flow));
         }
     }
     return out;
 }
 
-
-impl _refresh_frame(state: LayoutState, order: list[_ScopedNode]) {
-    frame = state.last_frame;
-    if frame is None {
-        return;
-    }
-    for scoped in order {
-        id_str = scoped.id_str;
-        fe = frame.entries.get(id_str);
-        if fe is None {
-            continue;
-        }
-        ent_w = state.content.get(id_str);
-        if ent_w is not None and state.refreshed.get(id_str, -1) == ent_w.content_revision {
-            continue;
-        }
-        wrapped: list[str] = [];
-        if ent_w is not None {
-            state.refreshed[id_str] = ent_w.content_revision;
-            wrapped = list(
-                wrapped_lines_at(
-                    ent_w.lines,
-                    ent_w.content_revision,
-                    ent_w.style_revision,
-                    id_str,
-                    fe.measured.width,
-                )
-            );
-        }
-        h = fe.measured.height;
-        max_off = max(0, len(wrapped) - max(1, h));
-        fe.wrapped_lines = wrapped;
-        fe.max_scroll_offset = max_off;
-        fe.scroll_offset = min(max(fe.requested_scroll_offset, 0), max_off);
-    }
-}
-
-
-impl _axis_content_sensitive(size: AxisSize) -> bool {
-    if size.mode == SizeMode.FIXED {
-        return False;
-    }
-    if size.mode == SizeMode.FILL {
-        return False;
-    }
-    if size.mode == SizeMode.GROW and size.grow_weight > 0.0 {
-        return False;
-    }
-    return True;
-}
-
-
-impl _layout_key(
-    state: LayoutState, order: list[_ScopedNode], viewport: Viewport,
-) -> str {
-    parts: list[str] = [
-        str(state.version) + ":" + str(viewport.columns) + "x" + str(viewport.rows)
-    ];
-    sens: dict[str, bool] = {};
-    for scoped in order {
-        spec = state.specs.get(scoped.id_str);
-        node_sens = spec is None;
-        if spec is not None {
-            node_sens = _axis_content_sensitive(spec.width) or _axis_content_sensitive(
-                spec.height
-            );
-        }
-        if scoped.parent_id != "" and sens.get(scoped.parent_id, True) {
-            node_sens = True;
-        }
-        sens[scoped.id_str] = node_sens;
-        piece = (
-            scoped.id_str
-            + "/"
-            + scoped.parent_id
-            + "/"
-            + str(scoped.rank)
-            + "/"
-            + str(scoped.is_overlay)
-            + "/"
-            + str(scoped.z_index)
-        );
-        ent = state.content.get(scoped.id_str);
-        if node_sens and ent is not None {
-            piece = piece + "#" + str(len(ent.lines)) + "#" + str(ent.style_revision);
-            for line in ent.lines {
-                w = display_width(line);
-                if w > viewport.columns {
-                    piece = piece + "|" + line;
-                } else {
-                    piece = piece + "|" + str(w);
-                }
-            }
-        }
-        parts.append(piece);
-    }
-    return ";".join(parts);
-}
-
-
-impl compute_layout(
-    state: LayoutState, layout_root: UiNode, viewport: Viewport,
-) -> LayoutResult {
-    scope = _collect_scope(layout_root);
+impl compute_layout(state: LayoutState, layout_root: UiNode, viewport: Viewport) -> LayoutResult {
+    scope = collect_scope_for_engine(layout_root);
     if scope.error is not None {
         return _fail([scope.error]);
     }
     order = scope.order;
     root_id = node_id(layout_root);
-    key = _layout_key(state, order, viewport);
-    if state.last_frame is not None and key == state.cache_key {
-        _refresh_frame(state, order);
-        return LayoutResult(ok=True, frame=state.last_frame, diagnostics=state.cache_diags);
-    }
-
     hint_all: dict[str, int] = {};
     for scoped in order {
         hint_all[scoped.id_str] = viewport.columns;
     }
     naturals_w = _structural_naturals(order, state, hint_all);
 
-    ch = compile_layout(state, layout_root, viewport, naturals_w, "h");
+    ch = compile_scoped_layout(state, scope, root_id, viewport, naturals_w, "h");
     if not ch.ok or ch.solver is None {
         return _fail(ch.diagnostics);
     }
@@ -327,10 +213,7 @@ impl compute_layout(
         }
     }
     warnings: list[LayoutDiagnostic] = [];
-    _place_axis(
-        ch, hv, order, root_id, 0, viewport.columns, hinfos, L, R, warnings, True,
-    );
-
+    _place_axis(ch, hv, order, root_id, 0, viewport.columns, hinfos, L, R, warnings, True);
     for scoped in order {
         if not scoped.is_overlay {
             continue;
@@ -340,23 +223,20 @@ impl compute_layout(
         L[id_str] = snap_edge(hv[eh.left.id]);
         R[id_str] = snap_edge(hv[eh.right.id]);
     }
-
     widths: dict[str, int] = {};
     wrapped_by_node: dict[str, list[str]] = {};
     for scoped in order {
         id_str = scoped.id_str;
         w = R[id_str] - L[id_str];
         if w < 0 {
-            return _fail(
-                [
-                    LayoutDiagnostic(
-                        code=LayoutError.INTERNAL_INVARIANT,
-                        severity=LayoutSeverity.ERROR,
-                        message="negative derived width",
-                        node_ids=[id_str],
-                    )
-                ]
-            );
+            return _fail([
+                LayoutDiagnostic(
+                    code=LayoutError.INTERNAL_INVARIANT,
+                    severity=LayoutSeverity.ERROR,
+                    message="negative derived width",
+                    node_ids=[id_str],
+                ),
+            ]);
         }
         widths[id_str] = w;
         ent_w = state.content.get(id_str);
@@ -364,16 +244,15 @@ impl compute_layout(
             wrapped_by_node[id_str] = list(
                 wrapped_lines_at(
                     ent_w.lines, ent_w.content_revision, ent_w.style_revision, id_str, w
-                )
+                ),
             );
         } else {
             wrapped_by_node[id_str] = [];
         }
     }
-
     naturals_h = _structural_naturals(order, state, widths);
 
-    cv = compile_layout(state, layout_root, viewport, naturals_h, "v");
+    cv = compile_scoped_layout(state, scope, root_id, viewport, naturals_h, "v");
     if not cv.ok or cv.solver is None {
         return _fail(cv.diagnostics);
     }
@@ -389,9 +268,7 @@ impl compute_layout(
             vinfos[info.parent_id] = info;
         }
     }
-    _place_axis(
-        cv, vv, order, root_id, 0, viewport.rows, vinfos, T, B, warnings, False,
-    );
+    _place_axis(cv, vv, order, root_id, 0, viewport.rows, vinfos, T, B, warnings, False);
     for scoped in order {
         if not scoped.is_overlay {
             continue;
@@ -401,7 +278,6 @@ impl compute_layout(
         T[id_str] = snap_edge(vv[ev.top.id]);
         B[id_str] = snap_edge(vv[ev.bottom.id]);
     }
-
     entries: dict[str, FrameEntry] = {};
     clips: dict[str, Rect] = {};
 
@@ -423,19 +299,16 @@ impl compute_layout(
             }
         }
         if w < 0 or h < 0 {
-            return _fail(
-                [
-                    LayoutDiagnostic(
-                        code=LayoutError.INTERNAL_INVARIANT,
-                        severity=LayoutSeverity.ERROR,
-                        message="negative derived size",
-                        node_ids=[id_str],
-                    )
-                ]
-            );
+            return _fail([
+                LayoutDiagnostic(
+                    code=LayoutError.INTERNAL_INVARIANT,
+                    severity=LayoutSeverity.ERROR,
+                    message="negative derived size",
+                    node_ids=[id_str],
+                ),
+            ]);
         }
         rect = Rect(x=l, y=t, width=w, height=h);
-
         if scoped.parent_id == "" {
             clip = _copy_rect(rect);
         } else {
@@ -474,6 +347,7 @@ impl compute_layout(
             rect=_copy_rect(rect),
             clip=clip,
             wrapped_lines=list(wrapped),
+            wrapped_src=wrapped_src_at(id_str, len(wrapped)),
             requested_scroll_offset=requested,
             scroll_offset=off,
             max_scroll_offset=max_off,
@@ -502,14 +376,6 @@ impl compute_layout(
     diags: list[LayoutDiagnostic] = [];
     for d in warnings {
         diags.append(d);
-    }
-    state.cache_key = key;
-    state.cache_diags = diags;
-    for scoped in order {
-        ent_r = state.content.get(scoped.id_str);
-        if ent_r is not None {
-            state.refreshed[scoped.id_str] = ent_r.content_revision;
-        }
     }
     return LayoutResult(ok=True, frame=frame, diagnostics=diags);
 }

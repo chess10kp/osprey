@@ -26,13 +26,11 @@ test "multi-edit applies all pairs in order" {
 
 test "multi-edit is atomic: failure names the pair index and yields no partial result" {
     src = "one two three";
-
     edits = [["two", "TWO"], ["four", "FOUR"]];
     r = apply_multi_edit(src, edits);
     assert r.startswith("ERROR:");
     assert "2 of 2" in r;
     assert src == "one two three";
-
     edits2 = [["nope", "x"], ["two", "TWO"]];
     r2 = apply_multi_edit(src, edits2);
     assert r2.startswith("ERROR:");
@@ -54,7 +52,6 @@ test "replace_lines handles a single line and adds newline when needed" {
 test "replace_lines full-file range works" {
     src = "x\ny\n";
     assert replace_lines(src, 1, 2, "all\nnew") == "all\nnew\n";
-
     assert replace_lines(src, 1, 2, "") == "";
 }
 
@@ -113,7 +110,6 @@ test "guess_indentation prefers spaces on majority and tabs on majority" {
     assert guess_indentation(two_space_src) == "  ";
     tabs_src = "def f():\n\ta = 1\n\tb = 2\n";
     assert guess_indentation(tabs_src) == "\t";
-
     tie_src = "def f():\n    a\n\tb\n";
     assert guess_indentation(tie_src) == "    ";
     assert guess_indentation("no indent here") == "";

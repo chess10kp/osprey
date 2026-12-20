@@ -11,7 +11,7 @@ impl build_main_shell(session: UiSession) -> ShellScreen {
         raise ValueError("main shell already built for this session");
     }
     screen = MainScreen(key="main");
-    header = Header(key="header", title="Osprey");
+    header = Header(key="header", title="Jackal");
     transcript = TranscriptView(key="transcript");
     status = Status(key="status", phase="ready");
     prompt = AblePrompt(key="prompt");
@@ -25,26 +25,16 @@ impl build_main_shell(session: UiSession) -> ShellScreen {
     set_focus(session, prompt);
 
     shell = ShellScreen(
-        screen=screen,
-        header=header,
-        transcript=transcript,
-        status=status,
-        prompt=prompt,
+        screen=screen, header=header, transcript=transcript, status=status, prompt=prompt
     );
     _SHELL_BY_SESSION[root_id] = shell;
     return shell;
 }
 
-
-impl install_shell_contracts(
-    session: UiSession, shell: ShellScreen, binding_name: str
-) {
-    subscribe(
-        session.bindings, binding_name, node_id(shell.transcript), "TranscriptChanged",
-    );
+impl install_shell_contracts(session: UiSession, shell: ShellScreen, binding_name: str) {
+    subscribe(session.bindings, binding_name, node_id(shell.transcript), "TranscriptChanged");
     register_capability(session, node_id(shell.prompt), "cursor");
 }
-
 
 impl shell_ids(shell: ShellScreen) -> ShellIdSnapshot {
     return ShellIdSnapshot(
@@ -56,7 +46,6 @@ impl shell_ids(shell: ShellScreen) -> ShellIdSnapshot {
     );
 }
 
-
 impl shell_insert_text(session: UiSession, shell: ShellScreen, text: str) {
     event = InsertText(text=text);
     dispatch_event(session, event, shell.prompt);
@@ -65,8 +54,7 @@ impl shell_insert_text(session: UiSession, shell: ShellScreen, text: str) {
     }
 }
 
-
-impl shell_submit(session: UiSession, shell: ShellScreen) -> list[Effect] {
+impl shell_submit(session: UiSession, shell: ShellScreen) -> list[any] {
     event = Submit();
     dispatch_event(session, event, shell.prompt);
     if event.effects {
@@ -75,7 +63,6 @@ impl shell_submit(session: UiSession, shell: ShellScreen) -> list[Effect] {
     text = editor_submit(shell.prompt);
     return [SendPrompt(text=text)];
 }
-
 
 impl shell_cancel(session: UiSession, shell: ShellScreen) {
     event = Cancel();
@@ -88,8 +75,7 @@ impl shell_cancel(session: UiSession, shell: ShellScreen) {
     }
 }
 
-
-impl shell_open_approval(session: UiSession, shell: ShellScreen,) -> OverlayOpenResult {
+impl shell_open_approval(session: UiSession, shell: ShellScreen) -> OverlayOpenResult {
     if shell.approval is not None {
         return open_modal_overlay(
             session, shell.screen, shell.approval, initial_focus=shell.approval
@@ -99,18 +85,13 @@ impl shell_open_approval(session: UiSession, shell: ShellScreen,) -> OverlayOpen
     append_child_session(session, shell.screen, approval);
     track_node(session, approval);
     shell.approval = approval;
-    return open_modal_overlay(
-        session, shell.screen, approval, initial_focus=approval, z_index=10
-    );
+    return open_modal_overlay(session, shell.screen, approval, initial_focus=approval, z_index=10);
 }
 
-
-impl shell_close_approval(
-    session: UiSession, shell: ShellScreen,
-) -> OverlayCloseResult {
+impl shell_close_approval(session: UiSession, shell: ShellScreen) -> OverlayCloseResult {
     if shell.approval is None {
         return OverlayCloseResult(
-            restored_focus_id=session.focus_id, damage=OverlayBounds(), overlay_id="",
+            restored_focus_id=session.focus_id, damage=OverlayBounds(), overlay_id=""
         );
     }
     approval = shell.approval;
@@ -118,42 +99,32 @@ impl shell_close_approval(
     return close_overlay(session, approval);
 }
 
-
-impl shell_resize(session: UiSession, shell: ShellScreen, columns: int, rows: int,) {
+impl shell_resize(session: UiSession, shell: ShellScreen, columns: int, rows: int) {
     _ = shell;
     if columns < 1 or rows < 1 {
         raise ValueError("resize requires positive columns and rows");
     }
     session.graph_revision += 1;
-    session.event_queue.append(
-        SessionEventRecord(kind="resize", payload={"columns": columns, "rows": rows},)
-    );
+    session.event_queue.append(make_session_event("resize", {"columns": columns, "rows": rows}));
 }
-
 
 impl _fill -> AxisSize {
     return AxisSize(mode=SizeMode.FILL);
 }
 
-
 impl _fixed(n: float) -> AxisSize {
     return AxisSize(mode=SizeMode.FIXED, preferred=n);
 }
-
 
 impl _grow(weight: float) -> AxisSize {
     return AxisSize(mode=SizeMode.GROW, grow_weight=weight);
 }
 
-
 impl _spec(width: AxisSize, height: AxisSize) -> LayoutSpec {
     return LayoutSpec(width=width, height=height);
 }
 
-
-impl configure_main_shell_layout(
-    state: LayoutState, shell: ShellScreen,
-) -> list[LayoutDiagnostic] {
+impl configure_main_shell_layout(state: LayoutState, shell: ShellScreen) -> list[LayoutDiagnostic] {
     failures: list[LayoutDiagnostic] = [];
 
     targets: list[UiNode] = [
@@ -162,7 +133,6 @@ impl configure_main_shell_layout(
         shell.transcript,
         shell.status,
         shell.prompt,
-
     ];
     specs: list[LayoutSpec] = [
         _spec(_fill(), _fill()),
@@ -170,7 +140,6 @@ impl configure_main_shell_layout(
         LayoutSpec(width=_fill(), height=_grow(1.0), scroll_vertical=True),
         _spec(_fill(), _fixed(1.0)),
         _spec(_fill(), _fixed(2.0)),
-
     ];
     for i in range(len(targets)) {
         r = set_spec(state, targets[i], specs[i]);
@@ -180,12 +149,9 @@ impl configure_main_shell_layout(
             }
         }
     }
-
     if shell.approval is not None {
         r = set_spec(
-            state,
-            shell.approval,
-            LayoutSpec(width=fixed_axis(20.0), height=fixed_axis(4.0)),
+            state, shell.approval, LayoutSpec(width=fixed_axis(20.0), height=fixed_axis(4.0))
         );
         if not r.ok {
             for d in r.diagnostics {

@@ -8,41 +8,46 @@ enum SymbolKind {
     DUMMY = "dummy",
 }
 
-
 obj Tag {
     has marker: int = 0,
         other: int = 0;
 }
-
 
 obj Row {
     has constant: float = 0.0,
         cells: dict[int, float] = {};
 
     def insert_symbol(symbol: int, coefficient: float = 1.0);
+
     def insert_row(other: Row, coefficient: float = 1.0);
+
     def remove_symbol(symbol: int);
+
     def reverse_sign;
     def solve_for(symbol: int);
     def solve_for_symbols(lhs: int, rhs: int);
+
     def coefficient_for(symbol: int) -> float;
     def add(delta: float) -> float;
     def clone -> Row;
+
     def substitute(symbol: int, row: Row);
 }
-
 
 obj CostRow {
     has constant: LexWeight = LexWeight(),
         cells: dict[int, LexWeight] = {};
 
     def insert_symbol(symbol: int, coefficient: LexWeight);
+
     def insert_row(other: Row, coefficient: LexWeight);
+
     def remove_symbol(symbol: int);
+
     def clone -> CostRow;
+
     def substitute(symbol: int, row: Row);
 }
-
 
 obj MutationJournal {
     has id_tick_start: int = 0,
@@ -54,7 +59,6 @@ obj MutationJournal {
         infeasible_start: int = 0;
 }
 
-
 obj StoredConstraint {
     has expression: Expression,
         relation: Relation,
@@ -62,7 +66,6 @@ obj StoredConstraint {
         provenance: str = "",
         content_key: str = "";
 }
-
 
 obj EditInfo {
     has var_id: int,

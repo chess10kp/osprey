@@ -2,11 +2,11 @@
 
 obj LiveShell {
     has session: UiSession,
-        shell: ShellScreen,
+        shell: any,
+        normalizer: any,
         proj: TranscriptProjection,
         renderer: Renderer,
         term: ProcessTerminal,
-        normalizer: InputNormalizer,
         progress: ProgressBar,
         messages: list[TranscriptMessage] = [],
         rev: int = 0,
@@ -24,3 +24,15 @@ obj LiveShell {
         rows: int = 24,
         status_hint: str = "enter · ↑↓ history · esc quit";
 }
+
+def make_live_shell(
+    session: UiSession,
+    shell: any,
+    proj: TranscriptProjection,
+    renderer: Renderer,
+    term: ProcessTerminal,
+    normalizer: any,
+    progress: ProgressBar,
+    columns: int,
+    rows: int,
+) -> LiveShell;

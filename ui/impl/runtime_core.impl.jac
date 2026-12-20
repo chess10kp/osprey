@@ -1,3 +1,7 @@
+impl make_session_event(kind: str, payload: dict[str, int]) -> SessionEventRecord {
+    return SessionEventRecord(kind=kind, payload=payload);
+}
+
 impl create_session -> UiSessionHandle {
     ui_root = UiSessionRoot(key="session");
     session = UiSession(
@@ -10,11 +14,9 @@ impl create_session -> UiSessionHandle {
     return UiSessionHandle(session=session, ui_root_id=node_id(ui_root));
 }
 
-
 impl track_node(session: UiSession, n: UiNode) {
     session.tracked_node_ids.add(node_id(n));
 }
-
 
 impl is_reachable_from_root(session: UiSession, n: UiNode) -> bool {
     if session.disposed or session.ui_root is None {
@@ -25,7 +27,7 @@ impl is_reachable_from_root(session: UiSession, n: UiNode) -> bool {
         if current is session.ui_root {
             return True;
         }
-        parents = [current<-:Child:<-];
+        parents = [current <-:Child:<-];
         if not parents {
             return False;
         }
@@ -34,40 +36,32 @@ impl is_reachable_from_root(session: UiSession, n: UiNode) -> bool {
     return False;
 }
 
-
 impl assert_mutation_parent(session: UiSession, parent: UiContainer) {
     if session.disposed {
         raise ValueError("UiSession is disposed");
     }
     if not is_reachable_from_root(session, parent) {
-        raise ValueError(
-            "Mutation parent is not reachable from UiSessionRoot: " + parent.key
-        );
+        raise ValueError("Mutation parent is not reachable from UiSessionRoot: " + parent.key);
     }
 }
 
-
 impl append_child_session(
-    session: UiSession, parent: UiContainer, child: UiNode,
+    session: UiSession, parent: UiContainer, child: UiNode
 ) -> MutationResult {
     assert_mutation_parent(session, parent);
     result = append_child(parent, child);
     track_node(session, child);
     session.graph_revision += result.graph_revision;
     if result.layout_root_id {
-        record_invalidation(
-            session, node_id(child), result.layout_root_id, "append_child",
-        );
+        record_invalidation(session, node_id(child), result.layout_root_id, "append_child");
     }
     return result;
 }
-
 
 impl set_current_screen(session: UiSession, screen: Screen) {
     session.current_screen = screen;
     track_node(session, screen);
 }
-
 
 impl set_focus(session: UiSession, n: UiNode | None) {
     if n is None {
@@ -77,7 +71,6 @@ impl set_focus(session: UiSession, n: UiNode | None) {
     session.focus_id = node_id(n);
 }
 
-
 impl register_capability(session: UiSession, node_id_str: str, cap_name: str) {
     if node_id_str not in session.capabilities.by_node {
         session.capabilities.by_node[node_id_str] = [];
@@ -85,29 +78,21 @@ impl register_capability(session: UiSession, node_id_str: str, cap_name: str) {
     session.capabilities.by_node[node_id_str].append(cap_name);
 }
 
-
 impl release_capabilities(session: UiSession, node_id_str: str) {
     if node_id_str in session.capabilities.by_node {
         del session.capabilities.by_node[node_id_str];
     }
 }
 
-
-impl record_invalidation(
-    session: UiSession, node_id_str: str, layout_root_id: str, reason: str,
-) {
+impl record_invalidation(session: UiSession, node_id_str: str, layout_root_id: str, reason: str) {
     session.invalidation_journal.append(
-        InvalidationRecord(
-            node_id=node_id_str, layout_root_id=layout_root_id, reason=reason,
-        )
+        InvalidationRecord(node_id=node_id_str, layout_root_id=layout_root_id, reason=reason)
     );
 }
-
 
 impl _endpoint_tracked(session: UiSession, n: UiNode) -> bool {
     return node_id(n) in session.tracked_node_ids;
 }
-
 
 impl _collect_stale_edges(session: UiSession) -> list[str] {
     stale: list[str] = [];
@@ -125,22 +110,22 @@ impl _collect_stale_edges(session: UiSession) -> list[str] {
                 stack.append(child);
             }
         }
-        for target in [current->:Owns:->] {
+        for target in [current ->:Owns:->] {
             if not _endpoint_tracked(session, target) {
                 stale.append("Owns:" + node_id(current) + "->" + node_id(target));
             }
         }
-        for target in [current->:Feeds:->] {
+        for target in [current ->:Feeds:->] {
             if not _endpoint_tracked(session, target) {
                 stale.append("Feeds:" + node_id(current) + "->" + node_id(target));
             }
         }
-        for target in [current->:FocusNext:->] {
+        for target in [current ->:FocusNext:->] {
             if not _endpoint_tracked(session, target) {
                 stale.append("FocusNext:" + node_id(current) + "->" + node_id(target));
             }
         }
-        for target in [current->:Layer:->] {
+        for target in [current ->:Layer:->] {
             if not _endpoint_tracked(session, target) {
                 stale.append("Layer:" + node_id(current) + "->" + node_id(target));
             }
@@ -149,36 +134,47 @@ impl _collect_stale_edges(session: UiSession) -> list[str] {
     return stale;
 }
 
+impl _find_node_by_jid(n: UiNode, target_jid: str) -> UiNode | None {
+    if node_id(n) == target_jid {
+        return n;
+    }
+    if isinstance(n, UiContainer) {
+        for child in ordered_children(n) {
+            found = _find_node_by_jid(child, target_jid);
+            if found is not None {
+                return found;
+            }
+        }
+    }
+    return None;
+}
 
 impl validate_session(session: UiSession) -> list[SessionLeak] {
     if session.disposed {
         return [];
     }
     leaks: list[SessionLeak] = [];
-    for binding in find_orphan_bindings(session.bindings, session.tracked_node_ids,) {
-        leaks.append(SessionLeak(kind="orphan_binding", detail=binding.target_id,));
+    for binding in find_orphan_bindings(session.bindings, session.tracked_node_ids) {
+        leaks.append(SessionLeak(kind="orphan_binding", detail=binding.target_id));
     }
     if session.focus_id and session.focus_id not in session.tracked_node_ids {
-        leaks.append(SessionLeak(kind="invalid_focus", detail=session.focus_id,));
+        leaks.append(SessionLeak(kind="invalid_focus", detail=session.focus_id));
     }
     for cap_node_id in session.capabilities.by_node {
         if cap_node_id not in session.tracked_node_ids {
-            leaks.append(
-                SessionLeak(kind="unreleased_capability", detail=cap_node_id,)
-            );
+            leaks.append(SessionLeak(kind="unreleased_capability", detail=cap_node_id));
         }
     }
     for layout_id in session.renderer.layout {
         if layout_id not in session.tracked_node_ids {
-            leaks.append(SessionLeak(kind="stale_renderer_layout", detail=layout_id,));
+            leaks.append(SessionLeak(kind="stale_renderer_layout", detail=layout_id));
         }
     }
     for edge_detail in _collect_stale_edges(session) {
-        leaks.append(SessionLeak(kind="stale_edge", detail=edge_detail,));
+        leaks.append(SessionLeak(kind="stale_edge", detail=edge_detail));
     }
     return leaks;
 }
-
 
 impl dispose_session(session: UiSession) {
     if session.disposed {
@@ -202,7 +198,6 @@ impl dispose_session(session: UiSession) {
     session.tracked_node_ids.clear();
 }
 
-
 impl get_focus_node(session: UiSession) -> UiNode | None {
     if session.disposed or session.ui_root is None or not session.focus_id {
         return None;
@@ -210,5 +205,5 @@ impl get_focus_node(session: UiSession) -> UiNode | None {
     if session.focus_id not in session.tracked_node_ids {
         return None;
     }
-    return find_node_by_jid(session.ui_root, session.focus_id);
+    return _find_node_by_jid(session.ui_root, session.focus_id);
 }

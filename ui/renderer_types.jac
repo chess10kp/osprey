@@ -5,7 +5,6 @@ obj DamageRect {
         reason: str = "";
 }
 
-
 obj FrameResult {
     has damage: list[DamageRect] = [],
         cells_written: int = 0,
@@ -17,12 +16,10 @@ obj FrameResult {
         sync_wrapped: bool = False;
 }
 
-
 obj AnsiDiff {
     has text: str = "",
         cells_written: int = 0;
 }
-
 
 obj _OverlayHit {
     has nd: UiNode,
@@ -30,12 +27,10 @@ obj _OverlayHit {
         id_str: str = "";
 }
 
-
 obj CursorPos {
     has row: int = -1,
         col: int = -1;
 }
-
 
 obj Renderer {
     has layout: LayoutState,
@@ -53,7 +48,5 @@ obj Renderer {
         pending_semantic: set[str] = set(),
         pending_layout: set[str] = set(),
         last_frame_columns: int = 0,
-        last_frame_rows: int = 0,
-        styled: dict[str, list[list[TextSpan]]] = {},
-        fills: dict[str, StyleAttrs] = {};
+        last_frame_rows: int = 0;
 }

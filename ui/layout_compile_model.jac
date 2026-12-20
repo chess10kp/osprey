@@ -2,7 +2,6 @@
 
 def _wants(phase: str, horizontal: bool) -> bool;
 
-
 obj NodeEdges {
     has id_str: str,
         key: str,
@@ -12,7 +11,6 @@ obj NodeEdges {
         bottom: Variable;
 }
 
-
 obj CompileResult {
     has ok: bool = True,
         solver: Solver | None = None,
@@ -20,7 +18,6 @@ obj CompileResult {
         diagnostics: list[LayoutDiagnostic] = [],
         partitions: list[PartitionInfo] = [];
 }
-
 
 obj PartitionInfo {
     has parent_id: str,
@@ -33,7 +30,6 @@ obj PartitionInfo {
         maximums: list[float] = [];
 }
 
-
 obj _ScopedNode {
     has target: UiNode,
         id_str: str = "",
@@ -44,13 +40,11 @@ obj _ScopedNode {
         z_index: int = 0;
 }
 
-
 obj _Scope {
     has order: list[_ScopedNode] = [],
         parent_of: dict[str, str] = {},
         error: LayoutDiagnostic | None = None;
 }
-
 
 obj _Entry {
     has scoped: _ScopedNode,
@@ -58,13 +52,11 @@ obj _Entry {
         spec: LayoutSpec;
 }
 
-
 obj _FlowChild {
     has ent: _Entry,
         size: AxisSize,
         natural: float | None = None;
 }
-
 
 obj _Allocation {
     has targets: list[float] = [],

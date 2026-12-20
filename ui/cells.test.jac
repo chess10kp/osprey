@@ -8,7 +8,6 @@ test "create_buffer is blank spaces" {
     assert rows[0] == "    ";
 }
 
-
 test "buffer_blit_text and roundtrip plain rows" {
     buf = create_buffer(8, 1);
     buffer_blit_text(buf, 0, 1, "hi", None, 4);
@@ -17,7 +16,6 @@ test "buffer_blit_text and roundtrip plain rows" {
     plain = buffer_to_plain_rows(buf);
     assert "hi" in plain[0];
 }
-
 
 test "wide grapheme occupies two columns with wide_cont trail" {
     buf = create_buffer(6, 1);
@@ -34,24 +32,20 @@ test "wide grapheme occupies two columns with wide_cont trail" {
     assert plain[0].startswith("你a");
 }
 
-
 test "wide grapheme clips when only one column remains" {
     buf = create_buffer(3, 1);
     buffer_blit_text(buf, 0, 0, "xy你", None, 3);
     assert buffer_get(buf, 0, 0).ch == "x";
     assert buffer_get(buf, 0, 1).ch == "y";
-
     assert buffer_get(buf, 0, 2).ch == " ";
     assert not buffer_get(buf, 0, 2).wide_cont;
 }
-
 
 test "buffer_blit_spans advances by display width" {
     buf = create_buffer(8, 1);
     spans = [
         TextSpan(text="你", attrs=StyleAttrs(bold=True)),
         TextSpan(text="ok", attrs=StyleAttrs()),
-
     ];
     buffer_blit_spans(buf, 0, 0, spans, 8);
     assert buffer_get(buf, 0, 0).ch == "你";
@@ -60,7 +54,6 @@ test "buffer_blit_spans advances by display width" {
     assert buffer_get(buf, 0, 2).ch == "o";
     assert buffer_get(buf, 0, 3).ch == "k";
 }
-
 
 test "attrs_eq and cell_eq detect style-only change" {
     a = StyleAttrs(bold=True, fg=1);
@@ -75,7 +68,6 @@ test "attrs_eq and cell_eq detect style-only change" {
     assert not cell_eq(ca, cc);
 }
 
-
 test "sgr_for emits bold and color" {
     s = sgr_for(StyleAttrs(bold=True, fg=1));
     assert "\x1b[" in s;
@@ -83,7 +75,6 @@ test "sgr_for emits bold and color" {
     assert "31" in s or "38" in s;
     assert sgr_reset() == "\x1b[0m";
 }
-
 
 test "style-only change produces SGR in diff" {
     prev = create_buffer(4, 1);
@@ -96,7 +87,6 @@ test "style-only change produces SGR in diff" {
     assert "1m" in diff.text or ";1" in diff.text or "[1;" in diff.text;
 }
 
-
 test "wide cell diff skips wide_cont columns" {
     prev = create_buffer(4, 1);
     desired = create_buffer(4, 1);
@@ -105,7 +95,6 @@ test "wide cell diff skips wide_cont columns" {
     assert "你" in diff.text;
     assert diff.cells_written == 1;
 }
-
 
 test "unchanged region writes zero cells" {
     prev = create_buffer(4, 2);
@@ -117,10 +106,24 @@ test "unchanged region writes zero cells" {
     assert diff.text == "" or diff.text == sgr_reset();
 }
 
-
 test "buffer_from_plain_rows fills grid" {
     buf = buffer_from_plain_rows(["xy", "z"], 3, 2);
     assert buffer_get(buf, 0, 0).ch == "x";
     assert buffer_get(buf, 0, 1).ch == "y";
     assert buffer_get(buf, 1, 0).ch == "z";
+}
+
+test "buffer_blit_spans advances by the whole span width" {
+    buf = create_buffer(12, 1);
+    spans = [
+        TextSpan(text="◆ jackal", attrs=StyleAttrs(bold=True)),
+        TextSpan(text=" · mock", attrs=StyleAttrs(fg=245)),
+    ];
+    buffer_blit_spans(buf, 0, 0, spans, 12);
+    assert buffer_get(buf, 0, 0).ch == "◆", buffer_get(buf, 0, 0).ch;
+    assert buffer_get(buf, 0, 2).ch == "j", buffer_get(buf, 0, 2).ch;
+    assert buffer_get(buf, 0, 9).ch == "·", buffer_get(buf, 0, 9).ch;
+    assert buffer_get(buf, 0, 11).ch == "m", buffer_get(buf, 0, 11).ch;
+    assert buffer_get(buf, 0, 1).attrs.bold;
+    assert buffer_get(buf, 0, 11).attrs.fg == 245;
 }

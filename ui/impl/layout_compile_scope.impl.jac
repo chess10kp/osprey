@@ -1,38 +1,30 @@
 impl _topology_error(message: str) -> LayoutDiagnostic {
     return LayoutDiagnostic(
-        code=LayoutError.INVALID_TOPOLOGY,
-        severity=LayoutSeverity.ERROR,
-        message=message,
+        code=LayoutError.INVALID_TOPOLOGY, severity=LayoutSeverity.ERROR, message=message
     );
 }
 
-
 impl _z_index_of(screen: Screen, overlay: Overlay) -> int {
-    for link in [edge screen->:Layer:->overlay] {
-        return int(link.z_index);
+    for e_ref in [edge screen ->:Layer:-> overlay] {
+        return int(e_ref.z_index);
     }
     return 0;
 }
-
 
 impl _scoped_jid_key(pair: _ScopedNode) -> str {
     return pair.id_str;
 }
 
-
 impl _scoped_z_key(pair: _ScopedNode) -> int {
     return pair.z_index;
 }
 
-
-impl _collect_overlays(
-    layout_root: UiNode, seen: dict[str, bool]
-) -> list[_ScopedNode] {
+impl _collect_overlays(layout_root: UiNode, seen: dict[str, bool]) -> list[_ScopedNode] {
     found: list[_ScopedNode] = [];
     if not isinstance(layout_root, Screen) {
         return found;
     }
-    for ov in [layout_root->:Layer:->] {
+    for ov in [layout_root ->:Layer:->] {
         oid = node_id(ov);
         if oid in seen {
             continue;
@@ -45,14 +37,13 @@ impl _collect_overlays(
                 key=str(ov.key),
                 is_overlay=True,
                 z_index=_z_index_of(layout_root, ov),
-            )
+            ),
         );
     }
     found.sort(key=_scoped_jid_key);
     found.sort(key=_scoped_z_key);
     return found;
 }
-
 
 impl _walk_children(
     parent_target: UiContainer,
@@ -69,10 +60,7 @@ impl _walk_children(
             if in_flow_walk {
                 continue;
             }
-
-            scope.error = _topology_error(
-                "Layer overlay nested under another overlay: " + cid
-            );
+            scope.error = _topology_error("Layer overlay nested under another overlay: " + cid);
             return False;
         }
         if cid in seen {
@@ -83,16 +71,12 @@ impl _walk_children(
         }
         seen[cid] = True;
         rank_val = 0;
-        for link in [edge parent_target->:Child:->child] {
-            rank_val = int(link.rank);
+        for e_ref in [edge parent_target ->:Child:-> child] {
+            rank_val = int(e_ref.rank);
             break;
         }
         scoped = _ScopedNode(
-            target=child,
-            id_str=cid,
-            key=str(child.key),
-            parent_id=parent_id,
-            rank=rank_val,
+            target=child, id_str=cid, key=str(child.key), parent_id=parent_id, rank=rank_val
         );
         scope.order.append(scoped);
         scope.parent_of[cid] = parent_id;
@@ -100,7 +84,6 @@ impl _walk_children(
     }
     return True;
 }
-
 
 impl _collect_scope(layout_root: UiNode) -> _Scope {
     scope = _Scope();
@@ -110,7 +93,6 @@ impl _collect_scope(layout_root: UiNode) -> _Scope {
     overlays = _collect_overlays(layout_root, seen);
     for scoped in overlays {
         overlay_ids[scoped.id_str] = True;
-
         scope.order.append(scoped);
     }
 
@@ -118,32 +100,28 @@ impl _collect_scope(layout_root: UiNode) -> _Scope {
     seen[root_id] = True;
     root_scoped = _ScopedNode(target=layout_root, id_str=root_id, key=layout_root.key);
     scope.order.append(root_scoped);
-
     queue: list[_ScopedNode] = [root_scoped];
     while len(queue) {
         current = queue.pop(0);
-        if len([current.target<-:Child:<-]) > 1 {
-            scope.error = _topology_error(
-                "node has multiple Child parents: " + current.id_str
-            );
+        if len([current.target <-:Child:<-]) > 1 {
+            scope.error = _topology_error("node has multiple Child parents: " + current.id_str);
             return scope;
         }
         if isinstance(current.target, UiContainer) {
             ok = _walk_children(
-                current.target, current.id_str, True, overlay_ids, seen, scope, queue,
+                current.target, current.id_str, True, overlay_ids, seen, scope, queue
             );
             if not ok {
                 return scope;
             }
         }
     }
-
     queue = overlays;
     while len(queue) {
         current = queue.pop(0);
         if isinstance(current.target, UiContainer) {
             ok = _walk_children(
-                current.target, current.id_str, False, overlay_ids, seen, scope, queue,
+                current.target, current.id_str, False, overlay_ids, seen, scope, queue
             );
             if not ok {
                 return scope;

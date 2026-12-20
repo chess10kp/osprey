@@ -14,17 +14,14 @@ enum SolveError {
     INTERNAL_INVARIANT = "internal_invariant",
 }
 
-
 obj ConstraintHandle {
     has id: int;
 }
-
 
 obj SolverSnapshot {
     has generation: int,
         values: dict[int, float] = {};
 }
-
 
 obj SolveResult {
     has ok: bool = True,

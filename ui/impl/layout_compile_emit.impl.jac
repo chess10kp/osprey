@@ -5,16 +5,13 @@ impl _req(v: float | None) -> float {
     return v;
 }
 
-
 impl _t(v: Variable, coefficient: float = 1.0) -> Term {
     return Term(variable=v, coefficient=coefficient);
 }
 
-
 impl _expr(terms: list[Term], constant: float = 0.0) -> Expression {
     return normalize_expression(Expression(terms=terms, constant=constant));
 }
-
 
 impl _prov(
     template: str,
@@ -43,7 +40,6 @@ impl _prov(
     return out;
 }
 
-
 impl _emit(
     result: CompileResult,
     expr: Expression,
@@ -68,11 +64,8 @@ impl _emit(
         }
         result.diagnostics.append(
             LayoutDiagnostic(
-                code=code,
-                severity=LayoutSeverity.ERROR,
-                message=res.message,
-                provenance=witnesses,
-            )
+                code=code, severity=LayoutSeverity.ERROR, message=res.message, provenance=witnesses
+            ),
         );
         result.ok = False;
         return False;
@@ -80,19 +73,16 @@ impl _emit(
     return True;
 }
 
-
 impl _axis_start(edges: NodeEdges, horizontal: bool) -> Variable {
     return edges.left if horizontal else edges.top;
 }
-
 
 impl _axis_end(edges: NodeEdges, horizontal: bool) -> Variable {
     return edges.right if horizontal else edges.bottom;
 }
 
-
 impl _emit_pin_edge(
-    result: CompileResult, v: Variable, target: float, id_str: str, axis_label: str,
+    result: CompileResult, v: Variable, target: float, id_str: str, axis_label: str
 ) -> bool {
     return _emit(
         result,
@@ -103,18 +93,13 @@ impl _emit_pin_edge(
     );
 }
 
-
-impl _emit_root(
-    result: CompileResult, edges: NodeEdges, viewport: Viewport, phase: str,
-) -> bool {
+impl _emit_root(result: CompileResult, edges: NodeEdges, viewport: Viewport, phase: str) -> bool {
     id_str = edges.id_str;
     if _wants(phase, True) {
         if not _emit_pin_edge(result, edges.left, 0.0, id_str, "h") {
             return False;
         }
-        if not _emit_pin_edge(
-            result, edges.right, float(viewport.columns), id_str, "h"
-        ) {
+        if not _emit_pin_edge(result, edges.right, float(viewport.columns), id_str, "h") {
             return False;
         }
     }
@@ -122,17 +107,14 @@ impl _emit_root(
         if not _emit_pin_edge(result, edges.top, 0.0, id_str, "v") {
             return False;
         }
-        if not _emit_pin_edge(
-            result, edges.bottom, float(viewport.rows), id_str, "v"
-        ) {
+        if not _emit_pin_edge(result, edges.bottom, float(viewport.rows), id_str, "v") {
             return False;
         }
     }
     return True;
 }
 
-
-impl _emit_invariants(result: CompileResult, edges: NodeEdges, phase: str,) -> bool {
+impl _emit_invariants(result: CompileResult, edges: NodeEdges, phase: str) -> bool {
     id_str = edges.id_str;
     if _wants(phase, True) {
         if not _emit(
@@ -156,7 +138,6 @@ impl _emit_invariants(result: CompileResult, edges: NodeEdges, phase: str,) -> b
     }
     return True;
 }
-
 
 impl _emit_sized_axis(
     result: CompileResult,
@@ -185,7 +166,7 @@ impl _emit_sized_axis(
         }
         return _emit(
             result,
-            _expr(span_terms, -_req(natural)),
+            _expr(span_terms, -float(natural)),
             Relation.EQ,
             StrengthTier.WEAK,
             _prov("intrinsic", id_str, label, src_extra),
@@ -206,7 +187,7 @@ impl _emit_sized_axis(
         if size.maximum is not None and is_finite(size.maximum) {
             if not _emit(
                 result,
-                _expr(span_terms, -_req(size.maximum)),
+                _expr(span_terms, -float(size.maximum)),
                 Relation.LEQ,
                 StrengthTier.REQUIRED,
                 _prov("bounded", id_str, label, src_extra),
@@ -225,10 +206,8 @@ impl _emit_sized_axis(
         }
         return True;
     }
-
     return True;
 }
-
 
 impl _emit_pin(
     result: CompileResult,
@@ -259,13 +238,8 @@ impl _emit_pin(
     );
 }
 
-
 impl _emit_cross_align(
-    result: CompileResult,
-    child: NodeEdges,
-    parent: NodeEdges,
-    spec: LayoutSpec,
-    horizontal: bool,
+    result: CompileResult, child: NodeEdges, parent: NodeEdges, spec: LayoutSpec, horizontal: bool
 ) -> bool {
     label = "h" if horizontal else "v";
     start_c = _axis_start(child, horizontal);
@@ -301,7 +275,6 @@ impl _emit_cross_align(
     }
     return True;
 }
-
 
 impl _emit_cross_axis(
     result: CompileResult,
@@ -350,7 +323,6 @@ impl _emit_cross_axis(
             template,
         );
     }
-
     if not _emit_sized_axis(
         result,
         cross_size,

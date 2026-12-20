@@ -1,16 +1,12 @@
 """Manages the effect context: fibers, coeffect store, and inverse-based rollback on unload or swap."""
 
-import sys;
-
-
 obj Inverse {
-    has fn: Callable,
+    has fn: Callable | None = None,
         args: list[any] = [],
         keys: list[str] = [];
 
     def run;
 }
-
 
 obj Fiber {
     has name: str,
@@ -23,7 +19,6 @@ obj Fiber {
     def satisfied(ctx: EffectContext) -> bool;
 }
 
-
 obj EffectContext {
     has store: dict[str, object] = {},
         registry: dict[str, Fiber] = {},
@@ -33,19 +28,16 @@ obj EffectContext {
         verbose: bool = False;
 
     def has_key(key: str) -> bool;
+
     def get(key: str) -> object;
+
     def _log(msg: str);
     def put(key: str, value: object);
     def unset(key: str);
     def _record(inv: Inverse);
     def effect(
-        fn: Callable,
-        args: list[any],
-        inverse: Callable,
-        inv_args: list[any],
-        keys: list[str] = []
+        fn: Callable, args: list[any], inverse: Callable, inv_args: list[any], keys: list[str] = []
     );
-
     def use(comp: Fiber) -> str;
     def unload(name: str);
     def swap(old_name: str, comp: Fiber) -> str;

@@ -1,3 +1,7 @@
+import from ui.virtual_terminal { VirtualTerminal }
+
+import from ui.input { TextEvent, KeyEvent }
+
 test "host tick drains inject and maps interrupt" {
     loop = create_host_loop(esc_timeout_ms=50);
     term = VirtualTerminal(columns=20, rows=5);
@@ -12,7 +16,6 @@ test "host tick drains inject and maps interrupt" {
     assert "interrupt" in kinds;
     term.stop();
 }
-
 
 test "host tick esc timeout" {
     loop = create_host_loop(esc_timeout_ms=30);

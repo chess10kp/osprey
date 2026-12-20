@@ -2,50 +2,36 @@ impl create_renderer(columns: int = 80, rows: int = 24) -> Renderer {
     return Renderer(layout=create_layout_state(columns, rows));
 }
 
-
 impl set_node_contract(renderer: Renderer, n: UiNode, spec: LayoutSpec) {
     set_spec(renderer.layout, n, spec);
 }
 
-
 impl set_node_content(renderer: Renderer, n: UiNode, lines: list[str]) {
     nid = node_id(n);
-    prior = renderer.layout.content.get(nid);
-    if prior is not None and nid not in renderer.styled and prior.lines == lines {
-        return;
-    }
-    renderer.styled.pop(nid, None);
     rev = renderer.content_revisions.get(nid, 0) + 1;
     renderer.content_revisions[nid] = rev;
     set_content(renderer.layout, n, lines, rev);
 }
 
-
 impl mark_semantic_dirty(renderer: Renderer, n: UiNode) {
     renderer.pending_semantic.add(node_id(n));
 }
-
 
 impl mark_layout_dirty(renderer: Renderer, n: UiNode) {
     renderer.pending_layout.add(node_id(n));
 }
 
-
-impl request_cursor(
-    renderer: Renderer, n: UiNode, row_offset: int = 0, col_offset: int = 0,
-) {
+impl request_cursor(renderer: Renderer, n: UiNode, row_offset: int = 0, col_offset: int = 0) {
     renderer.cursor_node_id = node_id(n);
     renderer.cursor_row_offset = row_offset;
     renderer.cursor_col_offset = col_offset;
 }
-
 
 impl clear_cursor(renderer: Renderer) {
     renderer.cursor_node_id = "";
     renderer.cursor_row_offset = 0;
     renderer.cursor_col_offset = 0;
 }
-
 
 impl detach_node(renderer: Renderer, n: UiNode) {
     ent = frame_entry_of(renderer.layout, n);
@@ -63,30 +49,25 @@ impl relayout(renderer: Renderer, layout_root: UiNode) -> LayoutResult {
     return _run_layout(renderer, layout_root);
 }
 
-
 impl desired_cells(renderer: Renderer, layout_root: UiNode) -> list[str] {
     _run_layout(renderer, layout_root);
     buf = _paint_frame_buffer(renderer, layout_root);
     return buffer_to_plain_rows(buf);
 }
 
-
-impl render_frame(
-    renderer: Renderer, layout_root: UiNode, term: Terminal,
-) -> FrameResult {
+impl render_frame(renderer: Renderer, layout_root: UiNode, term: Terminal) -> FrameResult {
     state = renderer.layout;
     cols = term.columns if term.columns > 0 else state.viewport.columns;
     rows_n = term.rows if term.rows > 0 else state.viewport.rows;
     state.viewport.columns = cols;
     state.viewport.rows = rows_n;
-
     resized = (
         renderer.previous is not None
         and (cols != renderer.last_frame_columns or rows_n != renderer.last_frame_rows)
     );
     if resized {
         renderer.damage.append(
-            DamageRect(rect=Rect(x=0, y=0, width=cols, height=rows_n), reason="resize",)
+            DamageRect(rect=Rect(x=0, y=0, width=cols, height=rows_n), reason="resize")
         );
         renderer.previous = None;
     }
@@ -95,14 +76,8 @@ impl render_frame(
     damage = compute_damage(renderer, layout_root);
     desired = _paint_frame_buffer(renderer, layout_root);
     patch_rects = _merge_damage(damage);
-
     diff = _diff_ansi(
-        renderer.previous,
-        desired,
-        patch_rects,
-        cols,
-        rows_n,
-        force=(renderer.previous is None),
+        renderer.previous, desired, patch_rects, cols, rows_n, force=(renderer.previous is None)
     );
     cursor = _resolve_cursor(renderer);
     cursor_visible = cursor.row >= 0 and cursor.col >= 0;
@@ -139,12 +114,10 @@ impl render_frame(
     );
 }
 
-
 impl frame_used_full_clear(writes: list[str]) -> bool {
     joined = "".join(writes);
     return "\x1b[2J" in joined or "\x1b[3J" in joined;
 }
-
 
 impl damage_cell_count(damage: list[DamageRect]) -> int {
     total = 0;
@@ -154,31 +127,4 @@ impl damage_cell_count(damage: list[DamageRect]) -> int {
         }
     }
     return total;
-}
-
-
-impl set_node_spans(
-    renderer: Renderer,
-    n: UiNode,
-    rows: list[list[TextSpan]],
-    fill: StyleAttrs | None = None,
-) {
-    set_node_content(renderer, n, ["".join([s.text for s in row]) for row in rows]);
-    nid = node_id(n);
-    renderer.styled[nid] = rows;
-    if fill is not None {
-        renderer.fills[nid] = fill;
-    }
-    renderer.pending_semantic.add(nid);
-}
-
-
-impl set_node_fill(renderer: Renderer, n: UiNode, fill: StyleAttrs | None) {
-    nid = node_id(n);
-    if fill is None {
-        renderer.fills.pop(nid, None);
-    } else {
-        renderer.fills[nid] = fill;
-    }
-    renderer.pending_semantic.add(nid);
 }

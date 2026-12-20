@@ -6,21 +6,17 @@ impl _MarkupMatch.end -> int {
     return self._end;
 }
 
-
 impl _is_name_start(c: str) -> bool {
     return c.isalpha() or c == "_";
 }
-
 
 impl _is_name_cont(c: str) -> bool {
     return c.isalnum() or c == "_";
 }
 
-
 impl _is_space(c: str) -> bool {
     return c == " " or c == "\t" or c == "\r" or c == "\n";
 }
-
 
 impl _skip_ws(text: str, i: int) -> int {
     n = len(text);
@@ -29,7 +25,6 @@ impl _skip_ws(text: str, i: int) -> int {
     }
     return i;
 }
-
 
 impl _read_name(text: str, i: int) -> tuple[str, int] | None {
     n = len(text);
@@ -43,7 +38,6 @@ impl _read_name(text: str, i: int) -> tuple[str, int] | None {
     }
     return (text[start:i], i);
 }
-
 
 impl _match_tag_open(text: str, i: int) -> _MarkupMatch | None {
     n = len(text);
@@ -76,7 +70,6 @@ impl _match_tag_open(text: str, i: int) -> _MarkupMatch | None {
     return _MarkupMatch(_groups=[name, attrs, slash], _end=j);
 }
 
-
 impl _match_tag_close(text: str, i: int) -> _MarkupMatch | None {
     n = len(text);
     if i + 1 >= n or text[i] != "<" or text[i + 1] != "/" {
@@ -96,7 +89,6 @@ impl _match_tag_close(text: str, i: int) -> _MarkupMatch | None {
     j += 1;
     return _MarkupMatch(_groups=[name], _end=j);
 }
-
 
 impl _match_attr(text: str, i: int) -> _MarkupMatch | None {
     n = len(text);
@@ -131,7 +123,6 @@ impl _match_attr(text: str, i: int) -> _MarkupMatch | None {
     return _MarkupMatch(_groups=[name, val, None], _end=j);
 }
 
-
 impl _iter_attrs(text: str, end: int) -> list[_MarkupMatch] {
     out: list[_MarkupMatch] = [];
     i = 0;
@@ -150,11 +141,9 @@ impl _iter_attrs(text: str, end: int) -> list[_MarkupMatch] {
     return out;
 }
 
-
 impl create_tag_registry -> TagRegistry {
     return TagRegistry();
 }
-
 
 impl register_tag(registry: TagRegistry, tag: str, archetype: any) {
     if not tag {
@@ -162,7 +151,6 @@ impl register_tag(registry: TagRegistry, tag: str, archetype: any) {
     }
     registry.tags[tag] = archetype;
 }
-
 
 impl default_shell_registry -> TagRegistry {
     reg = create_tag_registry();
@@ -175,22 +163,13 @@ impl default_shell_registry -> TagRegistry {
     return reg;
 }
 
-
 impl _allowed_props(tag: str) -> set[str] {
     base: set[str] = {"key"};
     if tag == "Header" {
         return base | {"title"};
     }
     if tag == "TranscriptView" {
-        return base
-            | {
-                "scroll_offset",
-                "follow_tail",
-                "source_id",
-                "observed_revision",
-                "source",
-
-            };
+        return base | {"scroll_offset", "follow_tail", "source_id", "observed_revision", "source"};
     }
     if tag == "Prompt" {
         return base | {"draft", "mode"};
@@ -203,7 +182,6 @@ impl _allowed_props(tag: str) -> set[str] {
     }
     return base | {"value", "source", "title", "phase", "draft", "mode"};
 }
-
 
 impl _parse_attrs(raw: str) -> dict[str, str] {
     attrs: dict[str, str] = {};
@@ -221,7 +199,6 @@ impl _parse_attrs(raw: str) -> dict[str, str] {
     }
     return attrs;
 }
-
 
 impl _parse_markup(source: str) -> tuple[list[_MarkupElem], list[MarkupError]] {
     errors: list[MarkupError] = [];
@@ -250,16 +227,12 @@ impl _parse_markup(source: str) -> tuple[list[_MarkupElem], list[MarkupError]] {
             g1 = close_m.group(1);
             tag: str = g1 if g1 is not None else "";
             if not stack {
-                errors.append(
-                    MarkupError(path="/" + tag, message="unexpected close tag " + tag)
-                );
+                errors.append(MarkupError(path="/" + tag, message="unexpected close tag " + tag));
             } else {
                 top = stack[len(stack) - 1];
                 if top.tag != tag {
                     errors.append(
-                        MarkupError(
-                            path=top.path, message="mismatched close tag " + tag,
-                        )
+                        MarkupError(path=top.path, message="mismatched close tag " + tag)
                     );
                 } else {
                     stack.pop();
@@ -270,9 +243,7 @@ impl _parse_markup(source: str) -> tuple[list[_MarkupElem], list[MarkupError]] {
         }
         open_m = _match_tag_open(text, i);
         if open_m is None {
-            errors.append(
-                MarkupError(path="", message="malformed tag near index " + str(i))
-            );
+            errors.append(MarkupError(path="", message="malformed tag near index " + str(i)));
             break;
         }
         g1o = open_m.group(1);
@@ -302,14 +273,12 @@ impl _parse_markup(source: str) -> tuple[list[_MarkupElem], list[MarkupError]] {
     if stack {
         errors.append(
             MarkupError(
-                path=stack[len(stack) - 1].path,
-                message="unclosed tag " + stack[len(stack) - 1].tag,
-            )
+                path=stack[len(stack) - 1].path, message="unclosed tag " + stack[len(stack) - 1].tag
+            ),
         );
     }
     return (roots, errors);
 }
-
 
 impl _coerce_value(raw: str, field: str) -> any {
     if field in ("scroll_offset", "observed_revision") {
@@ -333,7 +302,6 @@ impl _coerce_value(raw: str, field: str) -> any {
     return raw;
 }
 
-
 impl _field_name(attr: str) -> str {
     if attr == "source" {
         return "source_id";
@@ -341,37 +309,27 @@ impl _field_name(attr: str) -> str {
     return attr;
 }
 
-
 impl _apply_attrs(
-    ui_node: UiNode,
-    tag: str,
-    attrs: dict[str, str],
-    path: str,
-    errors: list[MarkupError],
+    ui_node: UiNode, tag: str, attrs: dict[str, str], path: str, errors: list[MarkupError]
 ) {
     allowed = _allowed_props(tag);
     for (name, raw) in attrs.items() {
         if name not in allowed {
             errors.append(
-                MarkupError(
-                    path=path, message="unknown property '" + name + "' on " + tag,
-                )
+                MarkupError(path=path, message="unknown property '" + name + "' on " + tag)
             );
             continue;
         }
         field = _field_name(name);
         if not hasattr(ui_node, field) {
             errors.append(
-                MarkupError(
-                    path=path, message="unknown property '" + name + "' on " + tag,
-                )
+                MarkupError(path=path, message="unknown property '" + name + "' on " + tag)
             );
             continue;
         }
         setattr(ui_node, field, _coerce_value(raw, field));
     }
 }
-
 
 impl _ctor_args(tag: str, attrs: dict[str, str]) -> str {
     key = attrs.get("key", "");
@@ -393,7 +351,6 @@ impl _ctor_args(tag: str, attrs: dict[str, str]) -> str {
     return ", ".join(parts);
 }
 
-
 impl _instantiate_tracked(
     elem: _MarkupElem,
     registry: TagRegistry,
@@ -402,21 +359,17 @@ impl _instantiate_tracked(
     var_counter: list[int],
 ) -> tuple[UiNode | None, str] {
     if elem.tag not in registry.tags {
-        errors.append(
-            MarkupError(path=elem.path, message="unknown tag '" + elem.tag + "'",)
-        );
+        errors.append(MarkupError(path=elem.path, message="unknown tag '" + elem.tag + "'"));
         return (None, "");
     }
     archetype = registry.tags[elem.tag];
     key = elem.attrs.get("key", "");
     try {
-        ui_node = archetype(key=key) as UiNode;
+        ctor: Callable = archetype;
+        ui_node = ctor(key=key) as UiNode;
     } except Exception as exc {
         errors.append(
-            MarkupError(
-                path=elem.path,
-                message="failed to construct " + elem.tag + ": " + str(exc),
-            )
+            MarkupError(path=elem.path, message="failed to construct " + elem.tag + ": " + str(exc))
         );
         return (None, "");
     }
@@ -424,9 +377,7 @@ impl _instantiate_tracked(
 
     var_counter[0] = var_counter[0] + 1;
     var_name = "n" + str(var_counter[0]);
-    gen_lines.append(
-        var_name + " = " + elem.tag + "(" + _ctor_args(elem.tag, elem.attrs) + ");"
-    );
+    gen_lines.append(var_name + " = " + elem.tag + "(" + _ctor_args(elem.tag, elem.attrs) + ");");
 
     for child in elem.children {
         (child_node, child_var) = _instantiate_tracked(
@@ -437,9 +388,7 @@ impl _instantiate_tracked(
         }
         if not isinstance(ui_node, UiContainer) {
             errors.append(
-                MarkupError(
-                    path=elem.path, message=elem.tag + " cannot contain children",
-                )
+                MarkupError(path=elem.path, message=elem.tag + " cannot contain children")
             );
             continue;
         }
@@ -449,9 +398,8 @@ impl _instantiate_tracked(
     return (ui_node, var_name);
 }
 
-
 impl lower_markup(
-    source: str, registry: TagRegistry | None = None, print_generated: bool = False,
+    source: str, registry: TagRegistry | None = None, print_generated: bool = False
 ) -> LowerResult {
     reg = registry;
     if reg is None {
@@ -466,16 +414,12 @@ impl lower_markup(
         return LowerResult(errors=errors);
     }
     if len(roots) > 1 {
-        errors.append(
-            MarkupError(path="", message="markup must have a single root element")
-        );
+        errors.append(MarkupError(path="", message="markup must have a single root element"));
         return LowerResult(errors=errors);
     }
     gen_lines: list[str] = [];
     counter: list[int] = [0];
-    (graph_root, root_var) = _instantiate_tracked(
-        roots[0], reg, errors, gen_lines, counter
-    );
+    (graph_root, root_var) = _instantiate_tracked(roots[0], reg, errors, gen_lines, counter);
     if errors {
         return LowerResult(errors=errors, generated_jac="\n".join(gen_lines));
     }
@@ -483,9 +427,8 @@ impl lower_markup(
     if print_generated and root_var {
         generated = generated + "\n# root: " + root_var;
     }
-    return LowerResult(graph_root=graph_root, errors=[], generated_jac=generated,);
+    return LowerResult(graph_root=graph_root, errors=[], generated_jac=generated);
 }
-
 
 impl print_generated(source: str, registry: TagRegistry | None = None) -> str {
     result = lower_markup(source, registry, print_generated=True);

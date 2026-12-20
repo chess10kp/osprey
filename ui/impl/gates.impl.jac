@@ -3,7 +3,6 @@ impl run_gate1_detached_lifecycle -> bool {
     session = handle.session;
     shell = build_main_shell(session);
     install_shell_contracts(session, shell, "session.events");
-
     event = InsertText(text="gate1");
     dispatch_event(session, event, shell.prompt);
 
@@ -35,7 +34,6 @@ impl run_gate1_detached_lifecycle -> bool {
     return True;
 }
 
-
 impl run_gate3_layout_damage -> bool {
     handle = create_session();
     session = handle.session;
@@ -62,7 +60,6 @@ impl run_gate3_layout_damage -> bool {
     return findings == [];
 }
 
-
 impl run_gate4_invalidation_bench -> Gate4Report {
     handle = create_session();
     session = handle.session;
@@ -73,7 +70,7 @@ impl run_gate4_invalidation_bench -> Gate4Report {
         dispose_session(session);
         return Gate4Report();
     }
-    set_node_content(renderer, shell.header, ["Osprey"]);
+    set_node_content(renderer, shell.header, ["Jackal"]);
     set_node_content(renderer, shell.transcript, ["hello retained stream"]);
     set_node_content(renderer, shell.status, ["ready"]);
     set_node_content(renderer, shell.prompt, ["> "]);
@@ -101,7 +98,6 @@ impl run_gate4_invalidation_bench -> Gate4Report {
     return metrics;
 }
 
-
 impl run_gate5_external_widget -> bool {
     bar = ProgressBar(key="p", value=0.0);
     event = SetProgress(value=0.4);
@@ -121,7 +117,6 @@ impl run_gate5_external_widget -> bool {
     if "ProgressBar" not in tags {
         return False;
     }
-
     reg = create_tag_registry();
     register_tag(reg, "ProgressBar", ProgressBar);
     result = lower_markup('<ProgressBar key="pb" value="0.5" />', reg);
@@ -134,10 +129,9 @@ impl run_gate5_external_widget -> bool {
     return isinstance(result.graph_root, ProgressBar);
 }
 
-
 impl run_gate6_authoring_scale -> bool {
     parts: list[str] = ['<MainScreen key="main">'];
-    parts.append('  <Header key="header" title="Osprey" />');
+    parts.append('  <Header key="header" title="Jackal" />');
     parts.append('  <TranscriptView key="transcript" />');
     for i in range(40) {
         parts.append('  <Status key="region_' + str(i) + '" phase="ready" />');
@@ -163,7 +157,6 @@ impl run_gate6_authoring_scale -> bool {
     if "header" not in keys or "prompt" not in keys {
         return False;
     }
-
     gen = result.generated_jac;
     if "append_child" not in gen {
         return False;

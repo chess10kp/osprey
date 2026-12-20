@@ -2,11 +2,9 @@ impl _is_mark(cat: str) -> bool {
     return cat == "Mn" or cat == "Mc" or cat == "Me";
 }
 
-
 impl _is_non_printing(cat: str) -> bool {
     return (cat == "Cc" or cat == "Cf" or cat == "Cs" or _is_mark(cat));
 }
-
 
 impl _char_east_asian_cols(cp: int) -> int {
     w = east_asian_width(chr(cp));
@@ -16,16 +14,13 @@ impl _char_east_asian_cols(cp: int) -> int {
     return 1;
 }
 
-
 impl _is_regional_indicator(cp: int) -> bool {
     return cp >= 0x1F1E6 and cp <= 0x1F1FF;
 }
 
-
 impl _is_variation_selector(cp: int) -> bool {
     return (cp >= 0xFE00 and cp <= 0xFE0F) or (cp >= 0xE0100 and cp <= 0xE01EF);
 }
-
 
 impl _is_emojiish(seg: str) -> bool {
     if not seg {
@@ -43,7 +38,6 @@ impl _is_emojiish(seg: str) -> bool {
     return False;
 }
 
-
 impl _strip_leading_non_printing(seg: str) -> str {
     i = 0;
     while i < len(seg) and _is_non_printing(category(seg[i])) {
@@ -51,7 +45,6 @@ impl _strip_leading_non_printing(seg: str) -> str {
     }
     return seg[i:];
 }
-
 
 impl _is_zero_width_segment(seg: str) -> bool {
     if not seg {
@@ -64,7 +57,6 @@ impl _is_zero_width_segment(seg: str) -> bool {
     }
     return True;
 }
-
 
 impl segment_graphemes(text: str) -> list[Grapheme] {
     out: list[Grapheme] = [];
@@ -85,10 +77,7 @@ impl segment_graphemes(text: str) -> list[Grapheme] {
             prev = ord(text[i - 1]);
             cat = category(text[i]);
             extend = (
-                _is_mark(cat)
-                or _is_variation_selector(cp)
-                or cp == 0x200D
-                or prev == 0x200D
+                _is_mark(cat) or _is_variation_selector(cp) or cp == 0x200D or prev == 0x200D
             );
             if extend {
                 i += 1;
@@ -101,10 +90,15 @@ impl segment_graphemes(text: str) -> list[Grapheme] {
     return out;
 }
 
-
 impl grapheme_width(seg: str) -> int {
     if not seg {
         return 0;
+    }
+    if len(seg) == 1 {
+        cp: int = ord(seg);
+        if (cp >= 32 and cp <= 126) or (cp >= 0x2500 and cp <= 0x259F) {
+            return 1;
+        }
     }
     if seg == "\t" {
         return 3;
@@ -127,7 +121,6 @@ impl grapheme_width(seg: str) -> int {
     if len(seg) > 1 {
         for ch in seg[1:] {
             c = ord(ch);
-
             if c >= 0xFF00 and c <= 0xFFEF {
                 width += _char_east_asian_cols(c);
             }
@@ -135,7 +128,6 @@ impl grapheme_width(seg: str) -> int {
     }
     return width;
 }
-
 
 impl extract_ansi(text: str, pos: int) -> AnsiToken | None {
     if pos >= len(text) or text[pos] != "\x1b" {
@@ -182,10 +174,8 @@ impl extract_ansi(text: str, pos: int) -> AnsiToken | None {
         }
         return None;
     }
-
     return AnsiToken(code=text[pos:pos + 2], length=2);
 }
-
 
 impl strip_ansi(text: str) -> str {
     out = "";
@@ -202,37 +192,22 @@ impl strip_ansi(text: str) -> str {
     return out;
 }
 
-
 impl _is_printable_ascii(text: str) -> bool {
-    return text.isascii() and text.isprintable();
+    for ch in text {
+        code = ord(ch);
+        if code < 32 or code > 126 {
+            return False;
+        }
+    }
+    return True;
 }
-
 
 impl display_width(text: str) -> int {
     if not text {
         return 0;
     }
-    if "\x1b" not in text and "\t" not in text {
-        if _is_printable_ascii(text) {
-            return len(text);
-        }
-        total = 0;
-        simple = True;
-        for ch in text {
-            w = _CHAR_WIDTHS.get(ch, -2);
-            if w == -2 {
-                w = _simple_char_width(ch);
-                _CHAR_WIDTHS[ch] = w;
-            }
-            if w < 0 {
-                simple = False;
-                break;
-            }
-            total += w;
-        }
-        if simple {
-            return total;
-        }
+    if "\x1b" not in text and "\t" not in text and _is_printable_ascii(text) {
+        return len(text);
     }
     clean = text;
     if "\t" in clean {
@@ -247,7 +222,6 @@ impl display_width(text: str) -> int {
     }
     return width;
 }
-
 
 impl _truncate_plain(text: str, max_width: int) -> TruncatedSpan {
     if max_width <= 0 or not text {
@@ -268,7 +242,6 @@ impl _truncate_plain(text: str, max_width: int) -> TruncatedSpan {
             i += ansi.length;
             continue;
         }
-
         end = i + 1;
         while end < len(text) and extract_ansi(text, end) is None {
             end += 1;
@@ -293,10 +266,7 @@ impl _truncate_plain(text: str, max_width: int) -> TruncatedSpan {
     return TruncatedSpan(text=result, width=width);
 }
 
-
-impl truncate_text(
-    text: str, max_width: int, ellipsis: str = "...", pad: bool = False,
-) -> str {
+impl truncate_text(text: str, max_width: int, ellipsis: str = "...", pad: bool = False) -> str {
     if max_width <= 0 {
         return "";
     }
@@ -327,7 +297,6 @@ impl truncate_text(
     }
     return body;
 }
-
 
 impl wrap_text(text: str, width: int) -> list[str] {
     if width <= 0 {
@@ -363,7 +332,6 @@ impl wrap_text(text: str, width: int) -> list[str] {
                     current = "";
                     current_w = 0;
                 }
-
                 if w > width and current_w == 0 {
                     result.append(g.text);
                     continue;
@@ -380,62 +348,6 @@ impl wrap_text(text: str, width: int) -> list[str] {
     return result or [""];
 }
 
-
 impl wrap_text_joined(text: str, width: int) -> str {
     return "\n".join(wrap_text(text, width));
-}
-
-
-impl _simple_char_width(ch: str) -> int {
-    cp = ord(ch);
-    if cp < 32 or cp == 0x7F {
-        return -1;
-    }
-    if _is_non_printing(category(ch))
-        or _is_variation_selector(cp)
-        or _is_regional_indicator(cp)
-        or (cp >= 0x1F300 and cp <= 0x1FAFF)
-        or (cp >= 0x1100 and cp <= 0x11FF) {
-        return -1;
-    }
-    return grapheme_width(ch);
-}
-
-
-impl wrap_words(text: str, width: int) -> list[str] {
-    if width <= 0 {
-        return [""];
-    }
-    out: list[str] = [];
-    for para in text.split("\n") {
-        body = para.lstrip(" ");
-        indent = para[:len(para) - len(body)];
-        room = max(1, width - display_width(indent));
-        line = "";
-        used = 0;
-        for word in body.split(" ") {
-            ww = display_width(word);
-            sep = 1 if line else 0;
-            if line and used + sep + ww > room {
-                out.append(indent + line);
-                line = "";
-                used = 0;
-                sep = 0;
-            }
-            if ww > room {
-                for piece in wrap_text(word, room) {
-                    if line {
-                        out.append(indent + line);
-                    }
-                    line = piece;
-                    used = display_width(piece);
-                }
-                continue;
-            }
-            line = line + (" " if sep else "") + word;
-            used += sep + ww;
-        }
-        out.append(indent + line);
-    }
-    return out;
 }

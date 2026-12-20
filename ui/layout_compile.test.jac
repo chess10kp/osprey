@@ -1,17 +1,46 @@
-def _solver_of(r: CompileResult) -> Solver;
+import from constraints.algebra { StrengthTier }
+import from constraints.solver { Solver }
+import from ui.layout_types {
+    Axis,
+    AxisSize,
+    LayoutError,
+    LayoutRelation,
+    LayoutRelationKind,
+    LayoutSeverity,
+    LayoutSpec,
+    LayoutState,
+    Size,
+    SizeMode,
+    Viewport,
+    add_relation,
+    create_layout_state,
+    set_spec,
+}
+import from ui.model { Child, Header, MainScreen, Prompt, Status, TranscriptView, UiNode, node_id }
 
+def _solver_of(r: CompileResult) -> Solver {
+    s = r.solver;
+    if s is None {
+        raise ValueError("expected a successful compile with a solver");
+    }
+    return s;
+}
 
-def _fill -> AxisSize;
+def _fill -> AxisSize {
+    return AxisSize(mode=SizeMode.FILL);
+}
 
+def _fixed(n: float) -> AxisSize {
+    return AxisSize(mode=SizeMode.FIXED, preferred=n);
+}
 
-def _fixed(n: float) -> AxisSize;
+def _grow(weight: float) -> AxisSize {
+    return AxisSize(mode=SizeMode.GROW, grow_weight=weight);
+}
 
-
-def _grow(weight: float) -> AxisSize;
-
-
-def _intrinsic -> AxisSize;
-
+def _intrinsic -> AxisSize {
+    return AxisSize(mode=SizeMode.INTRINSIC);
+}
 
 obj _ShellFixture {
     has state: LayoutState,
@@ -22,9 +51,32 @@ obj _ShellFixture {
         prompt: Prompt;
 }
 
+def _shell_state(columns: int = 80, rows: int = 24) -> _ShellFixture {
+    screen = MainScreen(key="main");
+    header = Header(key="header");
+    transcript = TranscriptView(key="transcript");
+    status = Status(key="status");
+    prompt = Prompt(key="prompt");
+    screen +>:Child(rank=1024):+> header;
+    screen +>:Child(rank=2048):+> transcript;
+    screen +>:Child(rank=3072):+> status;
+    screen +>:Child(rank=4096):+> prompt;
 
-def _shell_state(columns: int = 80, rows: int = 24) -> _ShellFixture;
-
+    state = create_layout_state(columns, rows);
+    set_spec(state, screen, LayoutSpec(width=_fill(), height=_fill()));
+    set_spec(state, header, LayoutSpec(width=_fill(), height=_fixed(1.0)));
+    set_spec(state, transcript, LayoutSpec(width=_fill(), height=_grow(1.0), scroll_vertical=True));
+    set_spec(state, status, LayoutSpec(width=_fill(), height=_fixed(1.0)));
+    set_spec(state, prompt, LayoutSpec(width=_fill(), height=_fixed(2.0)));
+    return _ShellFixture(
+        state=state,
+        screen=screen,
+        header=header,
+        transcript=transcript,
+        status=status,
+        prompt=prompt,
+    );
+}
 
 test "root pins to viewport and grow child absorbs the remainder" {
     m = _shell_state();
@@ -38,7 +90,6 @@ test "root pins to viewport and grow child absorbs the remainder" {
     edges = r.nodes[node_id(m.transcript)];
     top = snap.values[edges.top.id];
     bottom = snap.values[edges.bottom.id];
-
     assert top == 1.0;
     assert bottom == 21.0;
     assert bottom - top == 20.0;
@@ -48,11 +99,9 @@ test "root pins to viewport and grow child absorbs the remainder" {
     assert snap.values[root_edges.top.id] == 0.0;
     assert snap.values[root_edges.right.id] == 80.0;
     assert snap.values[root_edges.bottom.id] == 24.0;
-
     assert snap.values[edges.left.id] == 0.0;
     assert snap.values[edges.right.id] == 80.0;
 }
-
 
 test "every generated constraint carries provenance with template and node" {
     m = _shell_state();
@@ -74,7 +123,6 @@ test "every generated constraint carries provenance with template and node" {
     }
 }
 
-
 test "scoped node without a spec is rejected as INVALID_SPEC" {
     m = _shell_state();
     stranger = Prompt(key="stranger");
@@ -83,7 +131,6 @@ test "scoped node without a spec is rejected as INVALID_SPEC" {
     assert not r.ok;
     assert r.diagnostics[0].code == LayoutError.INVALID_SPEC;
 }
-
 
 test "relation endpoint outside scope is rejected as OUT_OF_SCOPE" {
     m = _shell_state();
@@ -109,10 +156,8 @@ test "relation endpoint outside scope is rejected as OUT_OF_SCOPE" {
     assert "out_of_scope" in codes;
 }
 
-
 test "relation owner that is not the direct parent is INVALID_TOPOLOGY" {
     m = _shell_state();
-
     rel = LayoutRelation(
         owner_id=node_id(m.status),
         source_id=node_id(m.header),
@@ -134,12 +179,10 @@ test "relation owner that is not the direct parent is INVALID_TOPOLOGY" {
     assert False;
 }
 
-
 test "conflicting REQUIRED relation makes compilation unsatisfiable" {
     m = _shell_state();
-
-    set_spec(m.state, m.header, LayoutSpec(width=_fixed(30.0), height=_fixed(1.0)),);
-    set_spec(m.state, m.status, LayoutSpec(width=_fixed(45.0), height=_fixed(1.0)),);
+    set_spec(m.state, m.header, LayoutSpec(width=_fixed(30.0), height=_fixed(1.0)));
+    set_spec(m.state, m.status, LayoutSpec(width=_fixed(45.0), height=_fixed(1.0)));
     rel = LayoutRelation(
         owner_id=node_id(m.screen),
         source_id=node_id(m.header),
@@ -153,29 +196,19 @@ test "conflicting REQUIRED relation makes compilation unsatisfiable" {
     assert hr.ok;
     r = compile_layout(st, m.screen, Viewport(columns=80, rows=24));
     assert not r.ok;
-    unsat = [
-        d
-        for d in r.diagnostics
-        if d.code == LayoutError.UNSATISFIABLE
-    ];
+    unsat = [d for d in r.diagnostics if d.code == LayoutError.UNSATISFIABLE];
     assert len(unsat) == 1;
     assert len(unsat[0].provenance) >= 1;
 }
 
-
 test "overflow keeps the frame satisfiable and attaches a WARNING" {
     m = _shell_state(rows=3);
     r = compile_layout(m.state, m.screen, Viewport(columns=80, rows=3));
-    overflow = [
-        d
-        for d in r.diagnostics
-        if d.code == LayoutError.OVERFLOW
-    ];
+    overflow = [d for d in r.diagnostics if d.code == LayoutError.OVERFLOW];
     assert len(overflow) == 1;
     assert overflow[0].severity == LayoutSeverity.WARNING;
     assert r.ok;
 }
-
 
 test "intrinsic natural drift never turns the frame unsatisfiable (D23)" {
     screen = MainScreen(key="main");
@@ -186,14 +219,11 @@ test "intrinsic natural drift never turns the frame unsatisfiable (D23)" {
 
     state = create_layout_state(40, 10);
     set_spec(state, screen, LayoutSpec(width=_fill(), height=_fill()));
-    set_spec(state, text, LayoutSpec(width=_fill(), height=_intrinsic()),);
+    set_spec(state, text, LayoutSpec(width=_fill(), height=_intrinsic()));
     set_spec(state, filler, LayoutSpec(width=_fill(), height=_grow(1.0)));
-
     naturals: dict[str, Size] = {};
     naturals[node_id(text)] = Size(width=40, height=500);
-    r = compile_layout(
-        state, screen, Viewport(columns=40, rows=10), natural_sizes=naturals,
-    );
+    r = compile_layout(state, screen, Viewport(columns=40, rows=10), natural_sizes=naturals);
     assert r.ok;
     for d in r.diagnostics {
         assert d.code != LayoutError.UNSATISFIABLE;
@@ -201,11 +231,9 @@ test "intrinsic natural drift never turns the frame unsatisfiable (D23)" {
     snap = _solver_of(r).snapshot();
     tedges = r.nodes[node_id(text)];
     fedges = r.nodes[node_id(filler)];
-
     assert (snap.values[tedges.bottom.id] - snap.values[tedges.top.id]) < 1e-6;
     assert (snap.values[fedges.bottom.id] - snap.values[fedges.top.id]) == 10.0;
 }
-
 
 test "compilation is deterministic across runs" {
     a = _shell_state();
@@ -223,64 +251,4 @@ test "compilation is deterministic across runs" {
     for vid in ka {
         assert abs(sa.values[vid] - sb.values[vid]) < 1e-9;
     }
-}
-
-impl _solver_of(r: CompileResult) -> Solver {
-    s = r.solver;
-    if s is None {
-        raise ValueError("expected a successful compile with a solver");
-    }
-    return s;
-}
-
-
-impl _fill -> AxisSize {
-    return AxisSize(mode=SizeMode.FILL);
-}
-
-
-impl _fixed(n: float) -> AxisSize {
-    return AxisSize(mode=SizeMode.FIXED, preferred=n);
-}
-
-
-impl _grow(weight: float) -> AxisSize {
-    return AxisSize(mode=SizeMode.GROW, grow_weight=weight);
-}
-
-
-impl _intrinsic -> AxisSize {
-    return AxisSize(mode=SizeMode.INTRINSIC);
-}
-
-
-impl _shell_state(columns: int = 80, rows: int = 24) -> _ShellFixture {
-    screen = MainScreen(key="main");
-    header = Header(key="header");
-    transcript = TranscriptView(key="transcript");
-    status = Status(key="status");
-    prompt = Prompt(key="prompt");
-    screen +>:Child(rank=1024):+> header;
-    screen +>:Child(rank=2048):+> transcript;
-    screen +>:Child(rank=3072):+> status;
-    screen +>:Child(rank=4096):+> prompt;
-
-    state = create_layout_state(columns, rows);
-    set_spec(state, screen, LayoutSpec(width=_fill(), height=_fill()));
-    set_spec(state, header, LayoutSpec(width=_fill(), height=_fixed(1.0)));
-    set_spec(
-        state,
-        transcript,
-        LayoutSpec(width=_fill(), height=_grow(1.0), scroll_vertical=True),
-    );
-    set_spec(state, status, LayoutSpec(width=_fill(), height=_fixed(1.0)));
-    set_spec(state, prompt, LayoutSpec(width=_fill(), height=_fixed(2.0)));
-    return _ShellFixture(
-        state=state,
-        screen=screen,
-        header=header,
-        transcript=transcript,
-        status=status,
-        prompt=prompt,
-    );
 }

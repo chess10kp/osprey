@@ -5,14 +5,14 @@ impl _next_rank_after(parent: UiContainer, sibling: UiNode | None) -> int {
             return RANK_GAP;
         }
         last = children[-1];
-        for e in [edge parent->:Child:->last] {
+        for e in [edge parent ->:Child:-> last] {
             return e.rank + RANK_GAP;
         }
         return RANK_GAP;
     }
     idx = children.index(sibling);
     if idx == 0 {
-        for e in [edge parent->:Child:->sibling] {
+        for e in [edge parent ->:Child:-> sibling] {
             return max(MIN_RANK, e.rank // 2);
         }
         return RANK_GAP;
@@ -20,10 +20,10 @@ impl _next_rank_after(parent: UiContainer, sibling: UiNode | None) -> int {
     prev = children[idx - 1];
     prev_rank = 0;
     sib_rank = 0;
-    for e in [edge parent->:Child:->prev] {
+    for e in [edge parent ->:Child:-> prev] {
         prev_rank = e.rank;
     }
-    for e in [edge parent->:Child:->sibling] {
+    for e in [edge parent ->:Child:-> sibling] {
         sib_rank = e.rank;
     }
     gap = sib_rank - prev_rank;
@@ -34,18 +34,16 @@ impl _next_rank_after(parent: UiContainer, sibling: UiNode | None) -> int {
     return _next_rank_after(parent, sibling);
 }
 
-
 impl _normalize_child_ranks(parent: UiContainer) {
     children = ordered_children(parent);
     rank = RANK_GAP;
     for child in children {
-        for e in [edge parent->:Child:->child] {
+        for e in [edge parent ->:Child:-> child] {
             e.rank = rank;
         }
         rank += RANK_GAP;
     }
 }
-
 
 impl _validate_mount(parent: UiContainer, child: UiNode) {
     existing = child_parent(child);
@@ -64,7 +62,6 @@ impl _validate_mount(parent: UiContainer, child: UiNode) {
     }
 }
 
-
 impl _connect_child(parent: UiContainer, child: UiNode, rank: int) -> MutationResult {
     _validate_mount(parent, child);
     if rank < MIN_RANK {
@@ -72,24 +69,20 @@ impl _connect_child(parent: UiContainer, child: UiNode, rank: int) -> MutationRe
     }
     existing = child_parent(child);
     if existing is not None {
-        for e in [edge existing->:Child:->child] {
+        for e in [edge existing ->:Child:-> child] {
             del e;
         }
     }
     parent +>:Child(rank=rank):+> child;
-    return MutationResult(graph_revision=1, layout_root_id=jid(parent),);
+    return MutationResult(graph_revision=1, layout_root_id=jid(parent));
 }
-
 
 impl append_child(parent: UiContainer, child: UiNode) -> MutationResult {
     rank = _next_rank_after(parent, None);
     return _connect_child(parent, child, rank);
 }
 
-
-impl insert_before(
-    parent: UiContainer, child: UiNode, sibling: UiNode,
-) -> MutationResult {
+impl insert_before(parent: UiContainer, child: UiNode, sibling: UiNode) -> MutationResult {
     if sibling not in ordered_children(parent) {
         raise ValueError("insert_before sibling is not a child of parent");
     }
@@ -97,10 +90,7 @@ impl insert_before(
     return _connect_child(parent, child, rank);
 }
 
-
-impl insert_after(
-    parent: UiContainer, child: UiNode, sibling: UiNode,
-) -> MutationResult {
+impl insert_after(parent: UiContainer, child: UiNode, sibling: UiNode) -> MutationResult {
     children = ordered_children(parent);
     if sibling not in children {
         raise ValueError("insert_after sibling is not a child of parent");
@@ -111,7 +101,6 @@ impl insert_after(
     }
     return append_child(parent, child);
 }
-
 
 impl move_before(child: UiNode, sibling: UiNode) -> MutationResult {
     parent = child_parent(child);
@@ -124,13 +113,12 @@ impl move_before(child: UiNode, sibling: UiNode) -> MutationResult {
     if child is sibling {
         return MutationResult(graph_revision=0, layout_root_id=jid(parent));
     }
-    for e in [edge parent->:Child:->child] {
+    for e in [edge parent ->:Child:-> child] {
         del e;
     }
     rank = _next_rank_after(parent, sibling);
     return _connect_child(parent, child, rank);
 }
-
 
 impl move_after(child: UiNode, sibling: UiNode) -> MutationResult {
     parent = child_parent(child);
@@ -145,24 +133,22 @@ impl move_after(child: UiNode, sibling: UiNode) -> MutationResult {
     if idx + 1 < len(children) {
         return move_before(child, children[idx + 1]);
     }
-    for e in [edge parent->:Child:->child] {
+    for e in [edge parent ->:Child:-> child] {
         del e;
     }
     return append_child(parent, child);
 }
-
 
 impl detach(child: UiNode) -> MutationResult {
     parent = child_parent(child);
     if parent is None {
         return MutationResult(graph_revision=0, layout_root_id="");
     }
-    for e in [edge parent->:Child:->child] {
+    for e in [edge parent ->:Child:-> child] {
         del e;
     }
     return MutationResult(graph_revision=1, layout_root_id=jid(parent));
 }
-
 
 impl replace(old: UiNode, new: UiNode) -> MutationResult {
     parent = child_parent(old);
@@ -186,63 +172,62 @@ impl replace(old: UiNode, new: UiNode) -> MutationResult {
     return append_child(parent, new);
 }
 
-
 impl clear_ui_edges(n: UiNode) {
+    e: any;
     if isinstance(n, UiContainer) {
-        for child in list([n->:Child:->]) {
+        for child in list([n ->:Child:->]) {
             clear_ui_edges(child);
-            for e0 in [edge n->:Child:->child] {
-                del e0;
+            for e in [edge n ->:Child:-> child] {
+                del e;
             }
         }
     }
-    for target in list([n->:Owns:->]) {
-        for e1 in [edge n->:Owns:->target] {
-            del e1;
+    for target in list([n ->:Owns:->]) {
+        for e in [edge n ->:Owns:-> target] {
+            del e;
         }
     }
-    for target in list([n->:Feeds:->]) {
-        for e2 in [edge n->:Feeds:->target] {
-            del e2;
+    for target in list([n ->:Feeds:->]) {
+        for e in [edge n ->:Feeds:-> target] {
+            del e;
         }
     }
-    for target in list([n->:FocusNext:->]) {
-        for e3 in [edge n->:FocusNext:->target] {
-            del e3;
+    for target in list([n ->:FocusNext:->]) {
+        for e in [edge n ->:FocusNext:-> target] {
+            del e;
         }
     }
-    for parent in list([n<-:Child:<-]) {
-        for e4 in [edge parent->:Child:->n] {
-            del e4;
+    for parent in list([n <-:Child:<-]) {
+        for e in [edge parent ->:Child:-> n] {
+            del e;
         }
     }
-    for source in list([n<-:Owns:<-]) {
-        for e5 in [edge source->:Owns:->n] {
-            del e5;
+    for source in list([n <-:Owns:<-]) {
+        for e in [edge source ->:Owns:-> n] {
+            del e;
         }
     }
-    for source in list([n<-:Feeds:<-]) {
-        for e6 in [edge source->:Feeds:->n] {
-            del e6;
+    for source in list([n <-:Feeds:<-]) {
+        for e in [edge source ->:Feeds:-> n] {
+            del e;
         }
     }
-    for source in list([n<-:FocusNext:<-]) {
-        for e7 in [edge source->:FocusNext:->n] {
-            del e7;
+    for source in list([n <-:FocusNext:<-]) {
+        for e in [edge source ->:FocusNext:-> n] {
+            del e;
         }
     }
-    for source in list([n<-:Layer:<-]) {
-        for e8 in [edge source->:Layer:->n] {
-            del e8;
+    for source in list([n <-:Layer:<-]) {
+        for e in [edge source ->:Layer:-> n] {
+            del e;
         }
     }
-    for target in list([n->:Layer:->]) {
-        for e9 in [edge n->:Layer:->target] {
-            del e9;
+    for target in list([n ->:Layer:->]) {
+        for e in [edge n ->:Layer:-> target] {
+            del e;
         }
     }
 }
-
 
 impl dispose_subtree(n: UiNode) {
     if isinstance(n, UiContainer) {

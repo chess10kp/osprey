@@ -1,7 +1,10 @@
 impl Inverse.run {
-    self.fn(*self.args);
+    f = self.fn;
+    if f is not None {
+        g: Callable = f;
+        g(*self.args);
+    }
 }
-
 
 impl Fiber.satisfied(ctx: EffectContext) -> bool {
     for k in self.inject {
@@ -11,7 +14,6 @@ impl Fiber.satisfied(ctx: EffectContext) -> bool {
     }
     return True;
 }
-
 
 impl EffectContext.has_key(key: str) -> bool {
     return key in self.store;
@@ -23,7 +25,7 @@ impl EffectContext.get(key: str) -> object {
 
 impl EffectContext._log(msg: str) {
     if self.verbose {
-        sys.stderr.write("  [cordis] " + msg + "\n");
+        print("  [cordis] " + msg);
     }
 }
 
@@ -56,11 +58,7 @@ impl EffectContext._record(inv: Inverse) {
 }
 
 impl EffectContext.effect(
-    fn: Callable,
-    args: list[any],
-    inverse: Callable,
-    inv_args: list[any],
-    keys: list[str] = []
+    fn: Callable, args: list[any], inverse: Callable, inv_args: list[any], keys: list[str] = []
 ) {
     fn(*args);
     self._record(Inverse(fn=inverse, args=inv_args, keys=keys));

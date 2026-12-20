@@ -5,13 +5,24 @@ impl compile_layout(
     natural_sizes: dict[str, Size] = {},
     phase: str = "full",
 ) -> CompileResult {
-    scope = _collect_scope(layout_root);
+    return compile_scoped_layout(
+        state, _collect_scope(layout_root), node_id(layout_root), viewport, natural_sizes, phase
+    );
+}
+
+impl compile_scoped_layout(
+    state: LayoutState,
+    scope: _Scope,
+    root_id: str,
+    viewport: Viewport,
+    natural_sizes: dict[str, Size],
+    phase: str,
+) -> CompileResult {
     if scope.error is not None {
         r = CompileResult(ok=False);
         r.diagnostics.append(scope.error);
         return r;
     }
-
     missing: list[str] = [];
     for scoped in scope.order {
         if scoped.id_str not in state.specs {
@@ -26,11 +37,10 @@ impl compile_layout(
                 severity=LayoutSeverity.ERROR,
                 message="scoped nodes missing LayoutSpec registration",
                 node_ids=missing,
-            )
+            ),
         );
         return r;
     }
-
     scope_ids: dict[str, bool] = {};
     for scoped in scope.order {
         scope_ids[scoped.id_str] = True;
@@ -46,7 +56,7 @@ impl compile_layout(
                         severity=LayoutSeverity.ERROR,
                         message="relation endpoint outside compiled scope",
                         node_ids=[endpoint],
-                    )
+                    ),
                 );
                 return r;
             }
@@ -60,10 +70,9 @@ impl compile_layout(
                 LayoutDiagnostic(
                     code=LayoutError.INVALID_TOPOLOGY,
                     severity=LayoutSeverity.ERROR,
-                    message="relation owner is not the direct Child parent "
-                    "of both endpoints",
+                    message="relation owner is not the direct Child parent " "of both endpoints",
                     node_ids=[rel.source_id, rel.target_id],
-                )
+                ),
             );
             return r;
         }
@@ -71,7 +80,6 @@ impl compile_layout(
 
     solver = Solver();
     result = CompileResult(ok=True, solver=solver);
-
     entries_by_id: dict[str, _Entry] = {};
     for scoped in scope.order {
         edges = NodeEdges(
@@ -86,8 +94,7 @@ impl compile_layout(
         ent = _Entry(scoped=scoped, edges=edges, spec=state.specs[scoped.id_str]);
         entries_by_id[scoped.id_str] = ent;
     }
-    root_entry = entries_by_id[node_id(layout_root)];
-
+    root_entry = entries_by_id[root_id];
     if not _emit_root(result, root_entry.edges, viewport, phase) {
         result.solver = None;
         return result;
@@ -98,7 +105,6 @@ impl compile_layout(
             return result;
         }
     }
-
     if not _emit_partition(
         result,
         root_entry,
@@ -111,15 +117,12 @@ impl compile_layout(
         result.solver = None;
         return result;
     }
-
     for scoped in scope.order {
         if not scoped.is_overlay {
             continue;
         }
         ov_entry = entries_by_id[scoped.id_str];
-        if not _emit_overlay(
-            result, ov_entry, root_entry.edges, natural_sizes, phase,
-        ) {
+        if not _emit_overlay(result, ov_entry, root_entry.edges, natural_sizes, phase) {
             result.solver = None;
             return result;
         }
@@ -133,14 +136,13 @@ impl compile_layout(
                 ov_h = _req(ov_entry.spec.height.preferred);
             }
             if not _emit_partition(
-                result, ov_entry, entries_by_id, natural_sizes, ov_w, ov_h, phase,
+                result, ov_entry, entries_by_id, natural_sizes, ov_w, ov_h, phase
             ) {
                 result.solver = None;
                 return result;
             }
         }
     }
-
     for rid in sorted(state.relations.keys()) {
         rel = state.relations[rid];
         if not _emit_relation(result, rid, rel, result.nodes, phase) {
@@ -150,7 +152,6 @@ impl compile_layout(
     }
     return result;
 }
-
 
 impl collect_scope_for_engine(layout_root: UiNode) -> _Scope {
     return _collect_scope(layout_root);

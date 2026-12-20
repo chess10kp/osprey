@@ -33,9 +33,7 @@ impl apply_multi_edit(source: str, edits: list[list[str]]) -> str {
     return work;
 }
 
-impl replace_lines(
-    source: str, start_line: int, end_line: int, replacement: str
-) -> str {
+impl replace_lines(source: str, start_line: int, end_line: int, replacement: str) -> str {
     lines = source.split("\n");
     trailing_nl = False;
     if len(lines) > 0 and lines[-1] == "" {
@@ -51,17 +49,10 @@ impl replace_lines(
             + " lines)";
     }
     if end_line < start_line {
-        return "ERROR: end_line "
-            + str(end_line)
-            + " is before start_line "
-            + str(start_line);
+        return "ERROR: end_line " + str(end_line) + " is before start_line " + str(start_line);
     }
     if end_line > n {
-        return "ERROR: end_line "
-            + str(end_line)
-            + " out of range (file has "
-            + str(n)
-            + " lines)";
+        return "ERROR: end_line " + str(end_line) + " out of range (file has " + str(n) + " lines)";
     }
     repl_lines = replacement.split("\n");
     if replacement == "" {
@@ -102,7 +93,6 @@ impl compute_unified_diff(old_text: str, new_text: str, context: int = 3) -> str
     }
     n = len(old_lines);
     m = len(new_lines);
-
     lcs: list[list[int]] = [];
     for i in range(n + 1) {
         row: list[int] = [];
@@ -122,7 +112,6 @@ impl compute_unified_diff(old_text: str, new_text: str, context: int = 3) -> str
             }
         }
     }
-
     tags: list[str] = [];
     old_idx: list[int] = [];
     new_idx: list[int] = [];
@@ -193,7 +182,6 @@ impl compute_unified_diff(old_text: str, new_text: str, context: int = 3) -> str
         if we > K {
             we = K;
         }
-
         first_old = -1;
         last_old = -1;
         first_new = -1;
@@ -225,11 +213,7 @@ impl compute_unified_diff(old_text: str, new_text: str, context: int = 3) -> str
             new_start -= 1;
         }
         out.append(
-            "@@ -"
-                + _fmt_range(old_start, old_len)
-                + " +"
-                + _fmt_range(new_start, new_len)
-                + " @@"
+            "@@ -" + _fmt_range(old_start, old_len) + " +" + _fmt_range(new_start, new_len) + " @@"
         );
         for t in range(ws, we) {
             if tags[t] == "e" {

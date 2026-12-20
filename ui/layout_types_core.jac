@@ -7,24 +7,30 @@ obj Rect {
         height: int = 0;
 
     def right -> int;
+
     def bottom -> int;
+
     def is_empty -> bool;
+
     def contains_point(col: int, row: int) -> bool;
+
     def intersects(other: Rect) -> bool;
+
     def copy -> Rect;
 }
-
 
 obj Size {
     has width: int = 0,
         height: int = 0;
 }
 
-
 def rect_union(a: Rect, b: Rect) -> Rect;
 
+enum Axis {
+    HORIZONTAL = "horizontal",
+    VERTICAL = "vertical",
+}
 
-enum Axis { HORIZONTAL = "horizontal", VERTICAL = "vertical", }
 enum SizeMode {
     FIXED = "fixed",
     INTRINSIC = "intrinsic",
@@ -33,7 +39,13 @@ enum SizeMode {
     GROW = "grow",
 }
 
-enum Align { START = "start", CENTER = "center", END = "end", STRETCH = "stretch", }
+enum Align {
+    START = "start",
+    CENTER = "center",
+    END = "end",
+    STRETCH = "stretch",
+}
+
 enum OverlayAnchor {
     CENTER = "center",
     TOP = "top",
@@ -42,7 +54,6 @@ enum OverlayAnchor {
     RIGHT = "right",
 }
 
-
 obj AxisSize {
     has mode: SizeMode,
         minimum: float = 0.0,
@@ -50,7 +61,6 @@ obj AxisSize {
         maximum: float | None = None,
         grow_weight: float = 0.0;
 }
-
 
 obj LayoutSpec {
     has width: AxisSize,
@@ -61,8 +71,11 @@ obj LayoutSpec {
         overlay_anchor: OverlayAnchor | None = None;
 }
 
+enum LayoutSeverity {
+    WARNING = "warning",
+    ERROR = "error",
+}
 
-enum LayoutSeverity { WARNING = "warning", ERROR = "error", }
 enum LayoutError {
     INVALID_SPEC = "invalid_spec",
     INVALID_RELATION = "invalid_relation",
@@ -75,17 +88,14 @@ enum LayoutError {
     INTERNAL_INVARIANT = "internal_invariant",
 }
 
-
 obj Viewport {
     has columns: int,
         rows: int;
 }
 
-
 obj RelationHandle {
     has id: int;
 }
-
 
 obj LayoutDiagnostic {
     has code: LayoutError,
@@ -95,17 +105,16 @@ obj LayoutDiagnostic {
         provenance: list[str] = [];
 }
 
-
 obj FrameEntry {
     has measured: Size,
         rect: Rect,
         clip: Rect,
         wrapped_lines: list[str],
+        wrapped_src: list[int] = [],
         requested_scroll_offset: int = 0,
         scroll_offset: int = 0,
         max_scroll_offset: int = 0;
 }
-
 
 obj LayoutFrame {
     has generation: int,
@@ -114,20 +123,17 @@ obj LayoutFrame {
         overlay_ids: list[str];
 }
 
-
 obj MutationResult {
     has ok: bool,
         relation_handle: RelationHandle | None = None,
         diagnostics: list[LayoutDiagnostic] = [];
 }
 
-
 obj LayoutResult {
     has ok: bool,
         frame: LayoutFrame | None = None,
         diagnostics: list[LayoutDiagnostic] = [];
 }
-
 
 enum LayoutRelationKind {
     LEFT_OF = "left_of",
@@ -140,7 +146,6 @@ enum LayoutRelationKind {
     SAME_SIZE = "same_size",
 }
 
-
 obj LayoutRelation {
     has owner_id: str,
         source_id: str,
@@ -152,13 +157,11 @@ obj LayoutRelation {
         strength: StrengthTier = StrengthTier.REQUIRED;
 }
 
-
 obj ContentEntry {
     has lines: list[str],
         content_revision: int,
         style_revision: int;
 }
-
 
 obj MeasureEntry {
     has width: int,
@@ -166,7 +169,6 @@ obj MeasureEntry {
         style_revision: int,
         lines: list[str];
 }
-
 
 obj LayoutState {
     has viewport: Viewport = Viewport(columns=80, rows=24),
@@ -176,9 +178,5 @@ obj LayoutState {
         next_relation_id: int = 1,
         measurement_cache: dict[str, MeasureEntry] = {},
         scroll_requests: dict[str, int] = {},
-        last_frame: LayoutFrame | None = None,
-        version: int = 0,
-        cache_key: str = "",
-        cache_diags: list[LayoutDiagnostic] = [],
-        refreshed: dict[str, int] = {};
+        last_frame: LayoutFrame | None = None;
 }

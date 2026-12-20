@@ -2,11 +2,9 @@ impl near_zero(value: float) -> bool {
     return abs(value) < EPSILON;
 }
 
-
 impl is_finite(x: float) -> bool {
     return x == x and x < 1e308 and x > -1e308;
 }
-
 
 impl require_finite(x: float) {
     if not is_finite(x) {
@@ -14,36 +12,24 @@ impl require_finite(x: float) {
     }
 }
 
-
 impl lex_zero -> LexWeight {
     return LexWeight(tiers=[0.0, 0.0, 0.0]);
 }
 
-
 impl lex_add(a: LexWeight, b: LexWeight) -> LexWeight {
     return LexWeight(
-        tiers=[
-            a.tiers[0] + b.tiers[0],
-            a.tiers[1] + b.tiers[1],
-            a.tiers[2] + b.tiers[2],
-
-        ]
+        tiers=[a.tiers[0] + b.tiers[0], a.tiers[1] + b.tiers[1], a.tiers[2] + b.tiers[2]]
     );
 }
-
 
 impl lex_neg(a: LexWeight) -> LexWeight {
     return LexWeight(tiers=[-a.tiers[0], -a.tiers[1], -a.tiers[2]]);
 }
 
-
 impl lex_scale(a: LexWeight, factor: float) -> LexWeight {
     require_finite(factor);
-    return LexWeight(
-        tiers=[a.tiers[0] * factor, a.tiers[1] * factor, a.tiers[2] * factor, ]
-    );
+    return LexWeight(tiers=[a.tiers[0] * factor, a.tiers[1] * factor, a.tiers[2] * factor]);
 }
-
 
 impl lex_compare(a: LexWeight, b: LexWeight) -> int {
     for i in range(3) {
@@ -55,16 +41,13 @@ impl lex_compare(a: LexWeight, b: LexWeight) -> int {
     return 0;
 }
 
-
 impl lex_is_zero(a: LexWeight) -> bool {
     return lex_compare(a, lex_zero()) == 0;
 }
 
-
 impl lex_is_negative(a: LexWeight) -> bool {
     return lex_compare(a, lex_zero()) < 0;
 }
-
 
 impl strength_weight(strength: StrengthTier) -> LexWeight {
     if strength == StrengthTier.STRONG {
@@ -79,7 +62,6 @@ impl strength_weight(strength: StrengthTier) -> LexWeight {
     return lex_zero();
 }
 
-
 impl normalize_expression(e: Expression) -> Expression {
     require_finite(e.constant);
     merged: dict[int, float] = {};
@@ -87,7 +69,6 @@ impl normalize_expression(e: Expression) -> Expression {
         require_finite(t.coefficient);
         vid = t.variable.id;
         merged[vid] = merged.get(vid, 0.0) + t.coefficient;
-
         require_finite(merged[vid]);
     }
     terms: list[Term] = [];
@@ -100,32 +81,18 @@ impl normalize_expression(e: Expression) -> Expression {
     return Expression(terms=terms, constant=e.constant);
 }
 
-
 impl term(v: Variable, coefficient: float = 1.0) -> Expression {
     return Expression(terms=[Term(variable=v, coefficient=coefficient)]);
 }
 
-
 impl add_expressions(a: Expression, b: Expression) -> Expression {
     return normalize_expression(
-        Expression(terms=a.terms + b.terms, constant=a.constant + b.constant,)
+        Expression(terms=a.terms + b.terms, constant=a.constant + b.constant)
     );
 }
-
 
 impl constraint_key(c: Constraint) -> str {
-    return constraint_key_normalized(
-        Constraint(
-            expression=normalize_expression(c.expression),
-            relation=c.relation,
-            strength=c.strength,
-        )
-    );
-}
-
-
-impl constraint_key_normalized(c: Constraint) -> str {
-    e = c.expression;
+    e = normalize_expression(c.expression);
     parts: list[str] = [];
     parts.append(c.relation.value);
     parts.append(c.strength.value);
@@ -136,11 +103,8 @@ impl constraint_key_normalized(c: Constraint) -> str {
     return ";".join(parts);
 }
 
-
 impl eq(expr: Expression) -> Constraint {
     return Constraint(
-        expression=normalize_expression(expr),
-        relation=Relation.EQ,
-        strength=StrengthTier.REQUIRED,
+        expression=normalize_expression(expr), relation=Relation.EQ, strength=StrengthTier.REQUIRED
     );
 }

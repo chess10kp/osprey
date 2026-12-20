@@ -65,7 +65,6 @@ impl Row.substitute(symbol: int, row: Row) {
     self.insert_row(row, coefficient);
 }
 
-
 impl CostRow.insert_symbol(symbol: int, coefficient: LexWeight) {
     if lex_is_zero(coefficient) {
         return;
@@ -80,9 +79,9 @@ impl CostRow.insert_symbol(symbol: int, coefficient: LexWeight) {
 }
 
 impl CostRow.insert_row(other: Row, coefficient: LexWeight) {
-    self.constant = lex_add(self.constant, lex_scale(coefficient, other.constant),);
+    self.constant = lex_add(self.constant, lex_scale(coefficient, other.constant));
     for symbol in sorted(other.cells.keys()) {
-        self.insert_symbol(symbol, lex_scale(coefficient, other.cells[symbol]),);
+        self.insert_symbol(symbol, lex_scale(coefficient, other.cells[symbol]));
     }
 }
 
@@ -95,19 +94,12 @@ impl CostRow.remove_symbol(symbol: int) {
 impl CostRow.clone -> CostRow {
     copy = CostRow(
         constant=LexWeight(
-            tiers=[
-                self.constant.tiers[0],
-                self.constant.tiers[1],
-                self.constant.tiers[2],
-
-            ]
-        )
+            tiers=[self.constant.tiers[0], self.constant.tiers[1], self.constant.tiers[2]]
+        ),
     );
     for symbol in sorted(self.cells.keys()) {
         weight = self.cells[symbol];
-        copy.cells[symbol] = LexWeight(
-            tiers=[weight.tiers[0], weight.tiers[1], weight.tiers[2], ]
-        );
+        copy.cells[symbol] = LexWeight(tiers=[weight.tiers[0], weight.tiers[1], weight.tiers[2]]);
     }
     return copy;
 }

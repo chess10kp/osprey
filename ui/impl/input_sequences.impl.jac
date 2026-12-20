@@ -23,7 +23,6 @@ impl _is_complete_csi(data: str) -> str {
     return "incomplete";
 }
 
-
 impl _is_complete_osc(data: str) -> str {
     if not data.startswith(ESC + "]") {
         return "complete";
@@ -33,7 +32,6 @@ impl _is_complete_osc(data: str) -> str {
     }
     return "incomplete";
 }
-
 
 impl sequence_status(data: str) -> str {
     if not data.startswith(ESC) {
@@ -66,7 +64,6 @@ impl sequence_status(data: str) -> str {
     }
     return "complete";
 }
-
 
 impl extract_sequences(buffer: str) -> dict[str, list[str] | str] {
     sequences: list[str] = [];
@@ -101,11 +98,9 @@ impl extract_sequences(buffer: str) -> dict[str, list[str] | str] {
     return {"sequences": sequences, "remainder": ""};
 }
 
-
 impl _parse_sgr_mouse(seq: str) -> MouseEvent | None {
     return _parse_sgr_mouse_native(seq);
 }
-
 
 impl _modified_key(modifier: int, base: str) -> str | None {
     prefix = MODIFIER_NAMES.get(modifier);
@@ -114,7 +109,6 @@ impl _modified_key(modifier: int, base: str) -> str | None {
     }
     return prefix + "+" + base;
 }
-
 
 impl _parse_modified_csi(seq: str) -> KeyEvent | None {
     lr = _parse_modified_letter_csi(seq);
@@ -139,7 +133,6 @@ impl _parse_modified_csi(seq: str) -> KeyEvent | None {
     }
     return None;
 }
-
 
 impl decode_sequence(seq: str) -> HostEvent {
     if not seq {
@@ -183,32 +176,45 @@ impl decode_sequence(seq: str) -> HostEvent {
     if seq == "\x05" {
         return KeyEvent(key="ctrl+e");
     }
+    if seq == "\x02" {
+        return KeyEvent(key="ctrl+b");
+    }
+    if seq == "\x06" {
+        return KeyEvent(key="ctrl+f");
+    }
     if seq == "\x15" {
         return KeyEvent(key="ctrl+u");
     }
     if seq == "\x0b" {
         return KeyEvent(key="ctrl+k");
     }
+    if seq == "\x10" {
+        return KeyEvent(key="ctrl+p");
+    }
+    if seq == "\x0e" {
+        return KeyEvent(key="ctrl+n");
+    }
     if seq == "\x17" {
         return KeyEvent(key="ctrl+w");
     }
-    if seq == "\x00" {
-        return KeyEvent(key="ctrl+space");
+    if seq == "\x19" {
+        return KeyEvent(key="ctrl+y");
     }
-    if len(seq) == 1 and 1 <= ord(seq) <= 26 {
-        return KeyEvent(key="ctrl+" + chr(ord(seq) + 96));
+    if seq == "\x14" {
+        return KeyEvent(key="ctrl+t");
     }
-    if seq == "\x1f" {
-        return KeyEvent(key="ctrl+/");
+    if seq == ESC + "\x0a" {
+        return KeyEvent(key="alt+ctrl+j");
     }
-
+    if seq == ESC + "\x0b" {
+        return KeyEvent(key="alt+ctrl+k");
+    }
     if len(seq) == 2 and seq[0] == ESC and seq[1] != "[" and seq[1] != "O" {
         return KeyEvent(key="alt+" + seq[1]);
     }
     if len(seq) == 1 and ord(seq[0]) >= 32 {
         return TextEvent(text=seq);
     }
-
     if seq.startswith(ESC) {
         return KeyEvent(key="unknown:" + repr(seq));
     }
@@ -246,7 +252,6 @@ impl _parse_int_seq(text: str, start: int) -> list[int] | None {
     return out;
 }
 
-
 impl _match_sgr_mouse_body(payload: str) -> bool {
     if not payload.startswith("<") or len(payload) < 5 {
         return False;
@@ -261,7 +266,6 @@ impl _match_sgr_mouse_body(payload: str) -> bool {
     }
     return True;
 }
-
 
 impl _parse_sgr_mouse_native(seq: str) -> MouseEvent | None {
     if not seq.startswith("\x1b[<") or len(seq) < 8 {
@@ -280,9 +284,8 @@ impl _parse_sgr_mouse_native(seq: str) -> MouseEvent | None {
     y = parts[2];
     pressed = last == "M";
     motion = (button & 32) != 0;
-    return MouseEvent(button=button & ~32, x=x, y=y, pressed=pressed, motion=motion,);
+    return MouseEvent(button=button & ~32, x=x, y=y, pressed=pressed, motion=motion);
 }
-
 
 impl _parse_modified_letter_csi(seq: str) -> tuple[int, str] | None {
     if not seq.startswith("\x1b[") {

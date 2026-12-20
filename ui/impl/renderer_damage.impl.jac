@@ -2,8 +2,7 @@ impl _rects_equal(a: Rect, b: Rect) -> bool {
     return (a.x == b.x and a.y == b.y and a.width == b.width and a.height == b.height);
 }
 
-
-impl _walk_damage(renderer: Renderer, n: UiNode, out: list[DamageRect],) {
+impl _walk_damage(renderer: Renderer, n: UiNode, out: list[DamageRect]) {
     state = renderer.layout;
     frame = state.last_frame;
     nid = node_id(n);
@@ -35,7 +34,6 @@ impl _walk_damage(renderer: Renderer, n: UiNode, out: list[DamageRect],) {
     }
 }
 
-
 impl compute_damage(renderer: Renderer, layout_root: UiNode) -> list[DamageRect] {
     out: list[DamageRect] = [];
     for d in renderer.damage {
@@ -52,12 +50,11 @@ impl compute_damage(renderer: Renderer, layout_root: UiNode) -> list[DamageRect]
                     height=renderer.layout.viewport.rows,
                 ),
                 reason="first_frame",
-            )
+            ),
         );
     }
     return out;
 }
-
 
 impl _merge_damage(damage: list[DamageRect]) -> list[Rect] {
     rects: list[Rect] = [];
@@ -90,7 +87,6 @@ impl _merge_damage(damage: list[DamageRect]) -> list[Rect] {
     return rects;
 }
 
-
 impl _diff_ansi(
     previous: CellBuffer | None,
     desired: CellBuffer,
@@ -103,7 +99,6 @@ impl _diff_ansi(
     diff = diff_buffers_ansi(previous, desired, patch_rects, force=force);
     return AnsiDiff(text=diff.text, cells_written=diff.cells_written);
 }
-
 
 impl _resolve_cursor(renderer: Renderer) -> CursorPos {
     if not renderer.cursor_node_id {
@@ -119,22 +114,17 @@ impl _resolve_cursor(renderer: Renderer) -> CursorPos {
     if row < 0 or col < 0 {
         return CursorPos();
     }
-    if row >= renderer.layout.viewport.rows
-        or col >= renderer.layout.viewport.columns {
+    if row >= renderer.layout.viewport.rows or col >= renderer.layout.viewport.columns {
         return CursorPos();
     }
     return CursorPos(row=row, col=col);
 }
 
-
 impl _run_layout(renderer: Renderer, layout_root: UiNode) -> LayoutResult {
     state = renderer.layout;
     vp = state.viewport;
-    return compute_layout(
-        state, layout_root, Viewport(columns=vp.columns, rows=vp.rows),
-    );
+    return compute_layout(state, layout_root, Viewport(columns=vp.columns, rows=vp.rows));
 }
-
 
 impl _snapshot_rects(renderer: Renderer) {
     fresh: dict[str, Rect] = {};

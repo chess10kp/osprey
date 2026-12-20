@@ -2,11 +2,7 @@ impl blank_cell -> StyledCell {
     return StyledCell(ch=" ", attrs=StyleAttrs());
 }
 
-
 impl attrs_eq(a: StyleAttrs, b: StyleAttrs) -> bool {
-    if a is b {
-        return True;
-    }
     return (
         a.fg == b.fg
         and a.bg == b.bg
@@ -18,11 +14,7 @@ impl attrs_eq(a: StyleAttrs, b: StyleAttrs) -> bool {
     );
 }
 
-
 impl cell_eq(a: StyledCell, b: StyledCell) -> bool {
-    if a is b {
-        return True;
-    }
     if a.wide_cont != b.wide_cont {
         return False;
     }
@@ -31,7 +23,6 @@ impl cell_eq(a: StyledCell, b: StyledCell) -> bool {
     }
     return attrs_eq(a.attrs, b.attrs);
 }
-
 
 impl copy_attrs(a: StyleAttrs) -> StyleAttrs {
     return StyleAttrs(
@@ -45,16 +36,13 @@ impl copy_attrs(a: StyleAttrs) -> StyleAttrs {
     );
 }
 
-
 impl copy_cell(c: StyledCell) -> StyledCell {
-    return StyledCell(ch=c.ch, attrs=copy_attrs(c.attrs), wide_cont=c.wide_cont,);
+    return StyledCell(ch=c.ch, attrs=copy_attrs(c.attrs), wide_cont=c.wide_cont);
 }
-
 
 impl sgr_reset -> str {
     return "\x1b[0m";
 }
-
 
 impl sgr_for(attrs: StyleAttrs) -> str {
     parts: list[str] = ["0"];
@@ -96,18 +84,19 @@ impl sgr_for(attrs: StyleAttrs) -> str {
     return "\x1b[" + ";".join(parts) + "m";
 }
 
-
 impl create_buffer(columns: int, rows: int) -> CellBuffer {
     cols = max(1, columns);
     rows_n = max(1, rows);
     grid: list[list[StyledCell]] = [];
-    blank = blank_cell();
     for _r in range(rows_n) {
-        grid.append([blank] * cols);
+        row: list[StyledCell] = [];
+        for _c in range(cols) {
+            row.append(blank_cell());
+        }
+        grid.append(row);
     }
     return CellBuffer(columns=cols, rows=rows_n, cells=grid);
 }
-
 
 impl buffer_get(buf: CellBuffer, row: int, col: int) -> StyledCell {
     if row < 0 or row >= buf.rows or col < 0 or col >= buf.columns {
@@ -116,33 +105,20 @@ impl buffer_get(buf: CellBuffer, row: int, col: int) -> StyledCell {
     return buf.cells[row][col];
 }
 
-
 impl buffer_clear_rect(
-    buf: CellBuffer,
-    x: int,
-    y: int,
-    width: int,
-    height: int,
-    attrs: StyleAttrs | None = None,
+    buf: CellBuffer, x: int, y: int, width: int, height: int, attrs: StyleAttrs | None = None
 ) {
-    cell = StyledCell(ch=" ", attrs=copy_attrs(attrs))
-        if attrs is not None
-        else blank_cell();
+    style = attrs if attrs is not None else StyleAttrs();
     y0 = max(0, y);
     y1 = min(buf.rows, y + height);
     x0 = max(0, x);
     x1 = min(buf.columns, x + width);
-    if x1 <= x0 {
-        return;
-    }
     for r in range(y0, y1) {
-        line = buf.cells[r];
         for c in range(x0, x1) {
-            line[c] = cell;
+            buf.cells[r][c] = StyledCell(ch=" ", attrs=copy_attrs(style));
         }
     }
 }
-
 
 impl buffer_blit_text(
     buf: CellBuffer,
@@ -165,22 +141,6 @@ impl buffer_blit_text(
         end = buf.columns;
     }
     x = col;
-    shared = copy_attrs(style);
-    made: dict[str, StyledCell] = {};
-    line = buf.cells[row];
-    if text.isascii() and text.isprintable() {
-        for ch in text[:end - x] {
-            cell = made.get(ch);
-            if cell is None {
-                cell = StyledCell(ch=ch, attrs=shared, wide_cont=False);
-                made[ch] = cell;
-            }
-            line[x] = cell;
-            x += 1;
-        }
-        return;
-    }
-    cont: StyledCell | None = None;
     for g in segment_graphemes(text) {
         seg = g.text;
         if not seg {
@@ -196,28 +156,16 @@ impl buffer_blit_text(
         if x + w > end {
             break;
         }
-        cell = made.get(seg);
-        if cell is None {
-            cell = StyledCell(ch=seg, attrs=shared, wide_cont=False);
-            made[seg] = cell;
-        }
-        line[x] = cell;
-        if w > 1 {
-            tail = cont
-                if cont is not None
-                else StyledCell(ch=" ", attrs=shared, wide_cont=True);
-            cont = tail;
-            for i in range(1, w) {
-                line[x + i] = tail;
-            }
+        buf.cells[row][x] = StyledCell(ch=seg, attrs=copy_attrs(style), wide_cont=False);
+        for i in range(1, w) {
+            buf.cells[row][x + i] = StyledCell(ch=" ", attrs=copy_attrs(style), wide_cont=True);
         }
         x += w;
     }
 }
 
-
 impl buffer_blit_spans(
-    buf: CellBuffer, row: int, col: int, spans: list[TextSpan], max_width: int = -1,
+    buf: CellBuffer, row: int, col: int, spans: list[TextSpan], max_width: int = -1
 ) {
     if row < 0 or row >= buf.rows or col < 0 or col >= buf.columns {
         return;
@@ -249,7 +197,6 @@ impl buffer_blit_spans(
     }
 }
 
-
 impl buffer_to_plain_rows(buf: CellBuffer) -> list[str] {
     out: list[str] = [];
     for r in range(buf.rows) {
@@ -266,7 +213,6 @@ impl buffer_to_plain_rows(buf: CellBuffer) -> list[str] {
     return out;
 }
 
-
 impl buffer_from_plain_rows(rows: list[str], columns: int, rows_n: int) -> CellBuffer {
     buf = create_buffer(columns, rows_n);
     for r in range(rows_n) {
@@ -275,7 +221,6 @@ impl buffer_from_plain_rows(rows: list[str], columns: int, rows_n: int) -> CellB
     }
     return buf;
 }
-
 
 impl _rect_bounds(rect: Rect, columns: int, rows_n: int) -> tuple[int, int, int, int] {
     x = rect.x;
@@ -289,15 +234,10 @@ impl _rect_bounds(rect: Rect, columns: int, rows_n: int) -> tuple[int, int, int,
     return (x0, y0, x1, y1);
 }
 
-
 impl diff_buffers_ansi(
-    previous: CellBuffer | None,
-    desired: CellBuffer,
-    patch_rects: list[Rect],
-    force: bool = False,
+    previous: CellBuffer | None, desired: CellBuffer, patch_rects: list[Rect], force: bool = False
 ) -> CellDiff {
     parts: list[str] = [];
-    blank = blank_cell();
     written = 0;
     columns = desired.columns;
     rows_n = desired.rows;
@@ -308,6 +248,7 @@ impl diff_buffers_ansi(
     cur_attrs = StyleAttrs();
     sgr_on = False;
     need_attrs = True;
+    blank = blank_cell();
 
     for rect in rects {
         (x0, y0, x1, y1) = _rect_bounds(rect, columns, rows_n);
@@ -316,10 +257,9 @@ impl diff_buffers_ansi(
             run_chars: list[str] = [];
             run_attrs = StyleAttrs();
             for x in range(x0, x1) {
-                want = blank;
-                if y < len(desired.cells) and x < len(desired.cells[y]) {
-                    want = desired.cells[y][x];
-                }
+                want = desired.cells[y][x]
+                    if y < len(desired.cells) and x < len(desired.cells[y])
+                    else blank;
                 if want.wide_cont {
                     if run_start >= 0 {
                         if need_attrs or not attrs_eq(cur_attrs, run_attrs) {
@@ -328,9 +268,7 @@ impl diff_buffers_ansi(
                             sgr_on = True;
                             need_attrs = False;
                         }
-                        parts.append(
-                            f"\x1b[{y + 1};{run_start + 1}H" + "".join(run_chars)
-                        );
+                        parts.append(f"\x1b[{y + 1};{run_start + 1}H" + "".join(run_chars));
                         written += len(run_chars);
                         run_start = -1;
                         run_chars = [];
@@ -338,12 +276,10 @@ impl diff_buffers_ansi(
                     continue;
                 }
                 had = blank;
-                if (
-                    previous is not None and y < previous.rows and x < previous.columns
-                ) {
+                if (previous is not None and y < previous.rows and x < previous.columns) {
                     had = previous.cells[y][x];
                 }
-                if cell_eq(want, had) and not force {
+                if not force and cell_eq(want, had) {
                     if run_start >= 0 {
                         if need_attrs or not attrs_eq(cur_attrs, run_attrs) {
                             parts.append(sgr_for(run_attrs));
@@ -351,9 +287,7 @@ impl diff_buffers_ansi(
                             sgr_on = True;
                             need_attrs = False;
                         }
-                        parts.append(
-                            f"\x1b[{y + 1};{run_start + 1}H" + "".join(run_chars)
-                        );
+                        parts.append(f"\x1b[{y + 1};{run_start + 1}H" + "".join(run_chars));
                         written += len(run_chars);
                         run_start = -1;
                         run_chars = [];

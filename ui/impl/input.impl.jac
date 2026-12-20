@@ -3,55 +3,58 @@ impl InputNormalizer.feed(data: str) -> list[HostEvent] {
         return [];
     }
     out: list[HostEvent] = [];
-    pending = data;
-
-    while True {
-        self.buffer += pending;
-        if self.paste_mode {
-            self.paste_buffer += self.buffer;
-            self.buffer = "";
-            end_idx = self.paste_buffer.find(BRACKETED_PASTE_END);
-            if end_idx != -1 {
-                pasted = self.paste_buffer[0:end_idx];
-                remaining = self.paste_buffer[end_idx + len(BRACKETED_PASTE_END):];
-                self.paste_mode = False;
-                self.paste_buffer = "";
-                out.append(PasteEvent(text=pasted));
-                if remaining {
-                    pending = remaining;
-                    continue;
-                }
+    self.buffer += data;
+    if self.paste_mode {
+        self.paste_buffer += self.buffer;
+        self.buffer = "";
+        end_idx = (
+            -1
+                if BRACKETED_PASTE_END not in self.paste_buffer
+                else self.paste_buffer.index(BRACKETED_PASTE_END)
+        );
+        if end_idx != -1 {
+            pasted = self.paste_buffer[0:end_idx];
+            remaining = self.paste_buffer[end_idx + len(BRACKETED_PASTE_END):];
+            self.paste_mode = False;
+            self.paste_buffer = "";
+            out.append(PasteEvent(text=pasted));
+            if remaining {
+                out.extend(self.feed(remaining));
             }
-            return out;
         }
-        start_idx = self.buffer.find(BRACKETED_PASTE_START);
-        if start_idx != -1 {
-            if start_idx > 0 {
-                before = self.buffer[0:start_idx];
-                extracted = extract_sequences(before);
-                for seq in extracted["sequences"] {
-                    out.append(decode_sequence(str(seq)));
-                }
+        return out;
+    }
+    start_idx = (
+        -1 if BRACKETED_PASTE_START not in self.buffer else self.buffer.index(BRACKETED_PASTE_START)
+    );
+    if start_idx != -1 {
+        if start_idx > 0 {
+            before = self.buffer[0:start_idx];
+            extracted = extract_sequences(before);
+            for seq in extracted["sequences"] {
+                out.append(decode_sequence(str(seq)));
             }
-            self.buffer = self.buffer[start_idx + len(BRACKETED_PASTE_START):];
-            self.paste_mode = True;
-            self.paste_buffer = self.buffer;
-            self.buffer = "";
-            end_idx = self.paste_buffer.find(BRACKETED_PASTE_END);
-            if end_idx != -1 {
-                pasted = self.paste_buffer[0:end_idx];
-                remaining = self.paste_buffer[end_idx + len(BRACKETED_PASTE_END):];
-                self.paste_mode = False;
-                self.paste_buffer = "";
-                out.append(PasteEvent(text=pasted));
-                if remaining {
-                    pending = remaining;
-                    continue;
-                }
-            }
-            return out;
         }
-        break;
+        self.buffer = self.buffer[start_idx + len(BRACKETED_PASTE_START):];
+        self.paste_mode = True;
+        self.paste_buffer = self.buffer;
+        self.buffer = "";
+        end_idx = (
+            -1
+                if BRACKETED_PASTE_END not in self.paste_buffer
+                else self.paste_buffer.index(BRACKETED_PASTE_END)
+        );
+        if end_idx != -1 {
+            pasted = self.paste_buffer[0:end_idx];
+            remaining = self.paste_buffer[end_idx + len(BRACKETED_PASTE_END):];
+            self.paste_mode = False;
+            self.paste_buffer = "";
+            out.append(PasteEvent(text=pasted));
+            if remaining {
+                out.extend(self.feed(remaining));
+            }
+        }
+        return out;
     }
     extracted = extract_sequences(self.buffer);
     self.buffer = str(extracted["remainder"]);
@@ -63,7 +66,6 @@ impl InputNormalizer.feed(data: str) -> list[HostEvent] {
             out.append(event);
         }
     }
-
     if self.buffer == ESC {
         if self.esc_armed_at_ms < 0.0 {
             self.esc_armed_at_ms = 0.0;
@@ -147,7 +149,6 @@ impl InputNormalizer.clear {
     self.esc_armed_at_ms = -1.0;
 }
 
-
 impl coalesce_events(events: list[HostEvent]) -> list[HostEvent] {
     out: list[HostEvent] = [];
     last_resize: ResizeEvent | None = None;
@@ -166,7 +167,6 @@ impl coalesce_events(events: list[HostEvent]) -> list[HostEvent] {
             stream_acc += event.text;
             continue;
         }
-
         if last_resize is not None {
             out.append(last_resize as HostEvent);
             last_resize = None;

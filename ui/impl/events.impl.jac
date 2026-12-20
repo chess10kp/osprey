@@ -1,3 +1,18 @@
+impl _find_node_by_jid(n: UiNode, target_jid: str) -> UiNode | None {
+    if node_id(n) == target_jid {
+        return n;
+    }
+    if isinstance(n, UiContainer) {
+        for child in ordered_children(n) {
+            found = _find_node_by_jid(child, target_jid);
+            if found is not None {
+                return found;
+            }
+        }
+    }
+    return None;
+}
+
 impl _get_focus_node(session: UiSession) -> UiNode | None {
     if session.disposed or session.ui_root is None or not session.focus_id {
         return None;
@@ -5,9 +20,8 @@ impl _get_focus_node(session: UiSession) -> UiNode | None {
     if session.focus_id not in session.tracked_node_ids {
         return None;
     }
-    return find_node_by_jid(session.ui_root, session.focus_id);
+    return _find_node_by_jid(session.ui_root, session.focus_id);
 }
-
 
 impl _set_focus(session: UiSession, n: UiNode | None) {
     if n is None {
@@ -17,12 +31,11 @@ impl _set_focus(session: UiSession, n: UiNode | None) {
     session.focus_id = node_id(n);
 }
 
-
 impl containment_path(target: UiNode) -> list[UiNode] {
     path: list[UiNode] = [target];
     current: UiNode = target;
     while True {
-        parents = [current<-:Child:<-];
+        parents = [current <-:Child:<-];
         if not parents {
             break;
         }
@@ -35,7 +48,6 @@ impl containment_path(target: UiNode) -> list[UiNode] {
     return path;
 }
 
-
 impl topmost_modal_overlay(session: UiSession) -> Overlay | None {
     screen = session.current_screen;
     if screen is None {
@@ -43,8 +55,11 @@ impl topmost_modal_overlay(session: UiSession) -> Overlay | None {
     }
     best: Overlay | None = None;
     best_z = -1;
-    for candidate in [screen->:Layer:->] {
-        for layer_edge in [edge screen->:Layer:->candidate] {
+    for candidate in [screen ->:Layer:->] {
+        if not isinstance(candidate, Overlay) {
+            continue;
+        }
+        for layer_edge in [edge screen ->:Layer:-> candidate] {
             if layer_edge.modal and layer_edge.z_index > best_z {
                 best_z = layer_edge.z_index;
                 best = candidate;
@@ -53,7 +68,6 @@ impl topmost_modal_overlay(session: UiSession) -> Overlay | None {
     }
     return best;
 }
-
 
 impl resolve_input_target(session: UiSession) -> UiNode | None {
     modal = topmost_modal_overlay(session);
@@ -67,16 +81,12 @@ impl resolve_input_target(session: UiSession) -> UiNode | None {
     return session.current_screen;
 }
 
-
-impl resolve_target(
-    session: UiSession, explicit_target: UiNode | None = None
-) -> UiNode | None {
+impl resolve_target(session: UiSession, explicit_target: UiNode | None = None) -> UiNode | None {
     if explicit_target is not None {
         return explicit_target;
     }
     return resolve_input_target(session);
 }
-
 
 impl run_default_action(session: UiSession, event: UiEvent) {
     if isinstance(event, MoveFocus) {
@@ -84,13 +94,12 @@ impl run_default_action(session: UiSession, event: UiEvent) {
     }
 }
 
-
 impl _default_move_focus(session: UiSession, event: MoveFocus) {
     focused = _get_focus_node(session);
     if focused is None {
         return;
     }
-    parents = [focused<-:Child:<-];
+    parents = [focused <-:Child:<-];
     if not parents {
         return;
     }
@@ -116,10 +125,7 @@ impl _default_move_focus(session: UiSession, event: MoveFocus) {
     _set_focus(session, siblings[next_index]);
 }
 
-
-impl dispatch_event(
-    session: UiSession, event: UiEvent, target: UiNode | None = None
-) -> UiEvent {
+impl dispatch_event(session: UiSession, event: UiEvent, target: UiNode | None = None) -> UiEvent {
     if session.disposed {
         raise ValueError("UiSession is disposed");
     }
@@ -140,26 +146,22 @@ impl dispatch_event(
     return event;
 }
 
-
 impl dispatch_event_with_effects(
-    session: UiSession, event: UiEvent, target: UiNode | None = None,
+    session: UiSession, event: UiEvent, target: UiNode | None = None
 ) -> list[Effect] {
     dispatch_event(session, event, target);
     return consume_effects(event);
 }
 
-
 impl pending_effects(event: UiEvent) -> list[Effect] {
     return list(event.effects);
 }
-
 
 impl consume_effects(event: UiEvent) -> list[Effect] {
     effects = event.effects;
     event.effects = [];
     return effects;
 }
-
 
 impl trace_event_path(session: UiSession, target: UiNode | None = None) -> list[str] {
     resolved = resolve_target(session, target);

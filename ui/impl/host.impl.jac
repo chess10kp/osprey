@@ -4,19 +4,16 @@ impl create_host_loop(esc_timeout_ms: int = 50) -> HostLoop {
     return HostLoop(normalizer=norm);
 }
 
-
 impl note_interrupt(loop: HostLoop) {
     loop.interrupt_pending = True;
 }
-
 
 impl note_resize(loop: HostLoop, width: int, height: int) {
     loop.normalizer.feed_resize(width, height);
 }
 
-
 impl run_host_tick(
-    loop: HostLoop, term: Terminal, timeout_s: float = 0.0, now_ms: float | None = None,
+    loop: HostLoop, term: Terminal, timeout_s: float = 0.0, now_ms: float | None = None
 ) -> list[HostEvent] {
     clock = now_ms if now_ms is not None else (time.monotonic() * 1000.0);
     loop.last_now_ms = clock;
@@ -26,7 +23,6 @@ impl run_host_tick(
         loop.interrupt_pending = False;
         out.append(InterruptEvent());
     }
-
     raw = "";
     try {
         poll_fn = getattr(term, "poll_input");
@@ -55,7 +51,6 @@ impl run_host_tick(
     out.extend(loop.normalizer.flush_coalesced());
     return coalesce_events(out);
 }
-
 
 impl host_events_to_effects(events: list[HostEvent]) -> list[dict[str, any]] {
     effects: list[dict[str, any]] = [];

@@ -1,7 +1,34 @@
+import from ui.model {
+    MainScreen,
+    Prompt,
+    TranscriptView,
+    Status,
+    ApprovalOverlay,
+    Overlay,
+    UiRegion,
+    Layer,
+    FocusNext,
+    node_id,
+}
+
+import from ui.runtime {
+    append_child_session,
+    create_session,
+    dispose_session,
+    set_current_screen,
+    set_focus,
+    get_focus_node,
+    layers_paint_order,
+    layers_input_order,
+    focus_order,
+    advance_focus,
+    open_modal_overlay,
+    close_overlay,
+}
+
 node FocusLeaf(UiRegion) {
     has label: str = "";
 }
-
 
 test "layers_paint_order is ascending z_index" {
     handle = create_session();
@@ -22,7 +49,6 @@ test "layers_paint_order is ascending z_index" {
     assert painted[1] is high;
 }
 
-
 test "layers_input_order is descending z_index" {
     handle = create_session();
     session = handle.session;
@@ -41,7 +67,6 @@ test "layers_input_order is descending z_index" {
     assert targets[1] is low;
 }
 
-
 test "focus_order follows containment then FocusNext override" {
     handle = create_session();
     session = handle.session;
@@ -59,16 +84,13 @@ test "focus_order follows containment then FocusNext override" {
 
     structural = focus_order(session, screen);
     assert [n.key for n in structural] == ["a", "b", "c"];
-
     a +>:FocusNext:+> c;
     overridden = focus_order(session, screen);
     keys = [n.key for n in overridden];
     assert keys[0] == "a";
     assert "c" in keys;
-
     assert keys.index("c") == keys.index("a") + 1;
 }
-
 
 test "advance_focus walks focus_order next and prev" {
     handle = create_session();
@@ -97,7 +119,6 @@ test "advance_focus walks focus_order next and prev" {
     assert prev is b;
 }
 
-
 test "open_modal_overlay saves focus traps and focuses initial target" {
     handle = create_session();
     session = handle.session;
@@ -115,18 +136,14 @@ test "open_modal_overlay saves focus traps and focuses initial target" {
     set_focus(session, prompt);
     prior = node_id(prompt);
 
-    result = open_modal_overlay(
-        session, screen, overlay, initial_focus=button, z_index=10
-    );
+    result = open_modal_overlay(session, screen, overlay, initial_focus=button, z_index=10);
     assert result.saved_focus_id == prior;
     assert result.overlay_id == node_id(overlay);
     assert result.initial_focus_id == node_id(button);
     assert session.saved_focus_id == prior;
     assert get_focus_node(session) is button;
-
-    assert overlay in [screen->:Layer:->];
+    assert overlay in [screen ->:Layer:->];
 }
-
 
 test "close_overlay restores prior focus and reports damage bounds" {
     handle = create_session();
@@ -151,12 +168,9 @@ test "close_overlay restores prior focus and reports damage bounds" {
     assert closed.overlay_id == overlay_id;
     assert closed.restored_focus_id == node_id(prompt);
     assert get_focus_node(session) is prompt;
-    assert overlay not in [screen->:Layer:->];
-
-    assert not closed.damage.is_empty()
-        or (closed.damage.width >= 0 and closed.damage.height >= 0);
+    assert overlay not in [screen ->:Layer:->];
+    assert not closed.damage.is_empty() or (closed.damage.width >= 0 and closed.damage.height >= 0);
 }
-
 
 test "closing overlay with deleted prior focus clears focus safely" {
     handle = create_session();
@@ -172,13 +186,11 @@ test "closing overlay with deleted prior focus clears focus safely" {
     set_current_screen(session, screen);
     set_focus(session, prompt);
     open_modal_overlay(session, screen, overlay, initial_focus=overlay);
-
     session.saved_focus_id = "dead-focus-id";
     closed = close_overlay(session, overlay);
     assert closed.restored_focus_id == "";
     assert get_focus_node(session) is None;
 }
-
 
 test "non-modal overlays coexist without stealing modal trap" {
     handle = create_session();

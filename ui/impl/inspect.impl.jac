@@ -3,16 +3,13 @@ impl _node_label(n: UiNode) -> str {
     return kind + "[" + n.key + "]:" + node_id(n);
 }
 
-
 impl _node_sort_key(n: UiNode) -> str {
     return n.key + ":" + node_id(n);
 }
 
-
 impl _binding_line_key(binding: Binding) -> str {
     return binding.target_id + ":" + binding.event_type;
 }
-
 
 impl _walk_nodes(session: UiSession) -> list[UiNode] {
     out: list[UiNode] = [];
@@ -35,7 +32,6 @@ impl _walk_nodes(session: UiSession) -> list[UiNode] {
     return out;
 }
 
-
 impl dump_graph(session: UiSession) -> str {
     lines: list[str] = [];
     nodes = _walk_nodes(session);
@@ -45,25 +41,23 @@ impl dump_graph(session: UiSession) -> str {
         if isinstance(n, UiContainer) {
             for child in ordered_children(n) {
                 rank = child_rank(n, child);
-                lines.append(
-                    "  Child(rank=" + str(rank) + ") -> " + _node_label(child)
-                );
+                lines.append("  Child(rank=" + str(rank) + ") -> " + _node_label(child));
             }
         }
-        for target in [n->:Owns:->] {
+        for target in [n ->:Owns:->] {
             lines.append("  Owns -> " + _node_label(target as UiNode));
         }
-        for target in [n->:Feeds:->] {
+        for target in [n ->:Feeds:->] {
             lines.append("  Feeds -> " + _node_label(target as UiNode));
         }
-        for target in [n->:FocusNext:->] {
+        for target in [n ->:FocusNext:->] {
             lines.append("  FocusNext -> " + _node_label(target as UiNode));
         }
         if isinstance(n, Screen) {
-            for target in [n->:Layer:->] {
+            for target in [n ->:Layer:->] {
                 z = 0;
                 modal = False;
-                for layer_edge in [edge n->:Layer:->target] {
+                for layer_edge in [edge n ->:Layer:-> target] {
                     z = layer_edge.z_index;
                     modal = layer_edge.modal;
                 }
@@ -73,7 +67,7 @@ impl dump_graph(session: UiSession) -> str {
                         + ",modal="
                         + str(modal)
                         + ") -> "
-                        + _node_label(target as UiNode)
+                        + _node_label(target as UiNode),
                 );
             }
         }
@@ -81,26 +75,20 @@ impl dump_graph(session: UiSession) -> str {
     return "\n".join(lines);
 }
 
-
-impl dump_session_bindings(session: UiSession) -> str {
+impl dump_bindings(session: UiSession) -> str {
     lines: list[str] = [];
     sources = sorted(session.bindings.by_source.keys());
     for source_id in sources {
         bindings = list(session.bindings.by_source[source_id]);
         bindings.sort(key=_binding_line_key);
         for binding in bindings {
-            lines.append(
-                source_id + " -> " + binding.target_id + " [" + binding.event_type + "]"
-            );
+            lines.append(source_id + " -> " + binding.target_id + " [" + binding.event_type + "]");
         }
     }
     return "\n".join(lines);
 }
 
-
-impl dump_event_path(
-    session: UiSession, event: any, target: UiNode | None = None,
-) -> str {
+impl dump_event_path(session: UiSession, event: any, target: UiNode | None = None) -> str {
     resolved = resolve_target(session, target);
     lines: list[str] = [];
     if resolved is None {
@@ -127,8 +115,7 @@ impl dump_event_path(
     return "\n".join(lines);
 }
 
-
-impl explain_invalidation(session: UiSession, n: UiNode,) -> InvalidationExplanation {
+impl explain_invalidation(session: UiSession, n: UiNode) -> InvalidationExplanation {
     nid = node_id(n);
     origin = "";
     layout_root_id = "";
@@ -141,13 +128,9 @@ impl explain_invalidation(session: UiSession, n: UiNode,) -> InvalidationExplana
         }
     }
     return InvalidationExplanation(
-        node_id=nid,
-        origin=origin,
-        layout_root_id=layout_root_id,
-        damage_reason=damage_reason,
+        node_id=nid, origin=origin, layout_root_id=layout_root_id, damage_reason=damage_reason
     );
 }
-
 
 impl dump_layout(session: UiSession, n: UiNode) -> str {
     nid = node_id(n);
@@ -167,7 +150,6 @@ impl dump_layout(session: UiSession, n: UiNode) -> str {
     return "\n".join(lines);
 }
 
-
 impl dump_damage(session: UiSession, frame: any = None) -> str {
     _ = frame;
     lines: list[str] = [];
@@ -180,11 +162,10 @@ impl dump_damage(session: UiSession, frame: any = None) -> str {
     return "\n".join(lines);
 }
 
-
 impl dump_lifetimes(session: UiSession, n: UiNode) -> str {
     nid = node_id(n);
     lines: list[str] = ["node=" + _node_label(n)];
-    parents = [n<-:Child:<-];
+    parents = [n <-:Child:<-];
     if parents {
         lines.append("parent=" + _node_label(parents[0]));
     } else {
@@ -194,11 +175,11 @@ impl dump_lifetimes(session: UiSession, n: UiNode) -> str {
         keys = ordered_child_keys(n);
         lines.append("children=" + ",".join(keys));
     }
-    owns = [node_id(t as UiNode) for t in [n->:Owns:->]];
+    owns = [node_id(t as UiNode) for t in [n ->:Owns:->]];
     if owns {
         lines.append("owns=" + ",".join(owns));
     }
-    owned_by = [node_id(t as UiNode) for t in [n<-:Owns:<-]];
+    owned_by = [node_id(t as UiNode) for t in [n <-:Owns:<-]];
     if owned_by {
         lines.append("owned_by=" + ",".join(owned_by));
     }
@@ -216,13 +197,11 @@ impl dump_lifetimes(session: UiSession, n: UiNode) -> str {
     return "\n".join(lines);
 }
 
-
 impl _detect_cycles(session: UiSession) -> list[InspectFinding] {
     findings: list[InspectFinding] = [];
     if session.ui_root is None {
         return findings;
     }
-
     color: dict[str, int] = {};
     stack: list[UiNode] = [session.ui_root];
     enter: list[bool] = [True];
@@ -260,21 +239,17 @@ impl _detect_cycles(session: UiSession) -> list[InspectFinding] {
     return findings;
 }
 
-
 impl _detect_duplicate_keys(session: UiSession) -> list[InspectFinding] {
     findings: list[InspectFinding] = [];
     for n in _walk_nodes(session) {
         if isinstance(n, UiContainer) {
             for dup in duplicate_sibling_keys(n) {
-                findings.append(
-                    InspectFinding(kind="duplicate_key", detail=n.key + "/" + dup,)
-                );
+                findings.append(InspectFinding(kind="duplicate_key", detail=n.key + "/" + dup));
             }
         }
     }
     return findings;
 }
-
 
 impl _detect_invalid_ranks(session: UiSession) -> list[InspectFinding] {
     findings: list[InspectFinding] = [];
@@ -286,14 +261,10 @@ impl _detect_invalid_ranks(session: UiSession) -> list[InspectFinding] {
         for child in ordered_children(n) {
             rank = child_rank(n, child);
             if rank < 0 {
-                findings.append(
-                    InspectFinding(kind="invalid_rank", detail=node_id(child),)
-                );
+                findings.append(InspectFinding(kind="invalid_rank", detail=node_id(child)));
             } elif rank <= prev {
                 findings.append(
-                    InspectFinding(
-                        kind="invalid_rank", detail=node_id(child) + " non-increasing",
-                    )
+                    InspectFinding(kind="invalid_rank", detail=node_id(child) + " non-increasing")
                 );
             }
             prev = rank;
@@ -301,7 +272,6 @@ impl _detect_invalid_ranks(session: UiSession) -> list[InspectFinding] {
     }
     return findings;
 }
-
 
 impl validate_invariants(session: UiSession) -> list[InspectFinding] {
     findings: list[InspectFinding] = [];

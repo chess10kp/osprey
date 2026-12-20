@@ -1,27 +1,47 @@
+import from ui.model { MainScreen, Overlay, UiContainer, UiRegion, node_id }
+
+import from ui.runtime {
+    append_child_session,
+    create_session,
+    dispose_session,
+    set_current_screen,
+    set_focus,
+}
+
 node EchoRegion(UiRegion) {
     has seen: list[str] = [];
 
-    can on_insert with InsertText entry;
-    can on_submit with Submit entry;
-    can on_stop with Cancel entry;
-}
+    can on_insert with InsertText entry {
+        self.seen.append("insert:" + visitor.text);
+        visitor.handled = True;
+    }
 
+    can on_submit with Submit entry {
+        self.seen.append("submit");
+        visitor.effects.append(SendPrompt(text="x"));
+        visitor.default_prevented = True;
+        visitor.handled = True;
+    }
+
+    can on_stop with Cancel entry {
+        self.seen.append("cancel");
+        visitor.propagation_stopped = True;
+    }
+}
 
 node BubbleParent(UiContainer) {
     has arrivals: int = 0;
 
-    can on_insert with InsertText entry;
+    can on_insert with InsertText entry {
+        self.arrivals += 1;
+    }
 }
-
 
 node SilentRegion(UiRegion) {}
 
-
 node FocusableA(UiRegion) {}
 
-
 node FocusableB(UiRegion) {}
-
 
 test "node ability receives dispatched event and mutates state" {
     handle = create_session();
@@ -38,7 +58,6 @@ test "node ability receives dispatched event and mutates state" {
     assert event.handled;
     assert region.seen == ["insert:hi"];
 }
-
 
 test "event bubbles to ancestors as the same instance" {
     handle = create_session();
@@ -58,7 +77,6 @@ test "event bubbles to ancestors as the same instance" {
     assert parent.arrivals == 1;
     assert not event.propagation_stopped;
 }
-
 
 test "propagation_stopped prevents ancestor delivery but handled does not" {
     handle = create_session();
@@ -83,7 +101,6 @@ test "propagation_stopped prevents ancestor delivery but handled does not" {
     assert parent.arrivals == 1;
 }
 
-
 test "effects accumulate during propagation and consume clears them" {
     handle = create_session();
     session = handle.session;
@@ -104,7 +121,6 @@ test "effects accumulate during propagation and consume clears them" {
     assert len(taken) == 1;
     assert pending_effects(event) == [];
 }
-
 
 test "target resolution prefers modal overlay then focus then screen" {
     handle = create_session();
@@ -131,7 +147,6 @@ test "target resolution prefers modal overlay then focus then screen" {
     assert resolve_input_target(session) is overlay;
 }
 
-
 test "explicit target bypasses modal and focus chain" {
     handle = create_session();
     session = handle.session;
@@ -153,7 +168,6 @@ test "explicit target bypasses modal and focus chain" {
     assert trace_event_path(session, bound)[0] == node_id(bound);
 }
 
-
 test "MoveFocus default action walks structural siblings" {
     handle = create_session();
     session = handle.session;
@@ -174,7 +188,6 @@ test "MoveFocus default action walks structural siblings" {
     dispatch_event(session, MoveFocus(direction="prev"));
     assert session.focus_id == node_id(first);
 }
-
 
 test "default_prevented suppresses the framework default action" {
     handle = create_session();
@@ -198,7 +211,6 @@ test "default_prevented suppresses the framework default action" {
     assert session.focus_id == node_id(first);
 }
 
-
 test "events pass through nodes without matching abilities" {
     handle = create_session();
     session = handle.session;
@@ -216,7 +228,6 @@ test "events pass through nodes without matching abilities" {
     assert pending_effects(event) == [];
 }
 
-
 test "dispatch on a disposed session raises" {
     handle = create_session();
     session = handle.session;
@@ -231,7 +242,6 @@ test "dispatch on a disposed session raises" {
     }
     assert failed;
 }
-
 
 test "dispatch_event_with_effects returns effects after propagation" {
     handle = create_session();
@@ -249,7 +259,6 @@ test "dispatch_event_with_effects returns effects after propagation" {
     assert isinstance(effects[0], SendPrompt);
 }
 
-
 test "containment path runs target to screen inclusive" {
     handle = create_session();
     session = handle.session;
@@ -264,9 +273,8 @@ test "containment path runs target to screen inclusive" {
     set_current_screen(session, screen);
 
     ids = trace_event_path(session, leaf);
-    assert ids == [node_id(leaf), node_id(mid), node_id(screen), ];
+    assert ids == [node_id(leaf), node_id(mid), node_id(screen)];
 }
-
 
 test "handled default_prevented and propagation_stopped are independent flags" {
     handle = create_session();
@@ -278,18 +286,15 @@ test "handled default_prevented and propagation_stopped are independent flags" {
     append_child_session(session, ui_root, screen);
     append_child_session(session, screen, region);
     set_current_screen(session, screen);
-
     cancel = dispatch_event(session, Cancel(), region);
     assert cancel.propagation_stopped;
     assert not cancel.handled;
     assert not cancel.default_prevented;
-
     submit = dispatch_event(session, Submit(), region);
     assert submit.handled;
     assert submit.default_prevented;
     assert not submit.propagation_stopped;
 }
-
 
 test "Resize walker carries terminal dimensions" {
     handle = create_session();
@@ -299,32 +304,9 @@ test "Resize walker carries terminal dimensions" {
     screen = MainScreen(key="main");
     append_child_session(session, ui_root, screen);
     set_current_screen(session, screen);
-
     event = Resize(width=120, height=40);
     dispatch_event(session, event, screen);
     assert event.width == 120;
     assert event.height == 40;
     assert not event.handled;
-}
-
-impl EchoRegion.on_insert with InsertText entry {
-    self.seen.append("insert:" + visitor.text);
-    visitor.handled = True;
-}
-
-impl EchoRegion.on_submit with Submit entry {
-    self.seen.append("submit");
-    visitor.effects.append(SendPrompt(text="x"));
-    visitor.default_prevented = True;
-    visitor.handled = True;
-}
-
-impl EchoRegion.on_stop with Cancel entry {
-    self.seen.append("cancel");
-    visitor.propagation_stopped = True;
-}
-
-
-impl BubbleParent.on_insert with InsertText entry {
-    self.arrivals += 1;
 }

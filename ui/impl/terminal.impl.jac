@@ -2,6 +2,10 @@ impl Terminal.size -> tuple[int, int] {
     return (self.columns, self.rows);
 }
 
+impl Terminal.poll_input(timeout_s: float = 0.0) -> str {
+    return "";
+}
+
 impl Terminal.write(data: str) {
     raise NotImplementedError("Terminal.write");
 }
@@ -58,16 +62,6 @@ impl Terminal.disable_bracketed_paste {
     self.bracketed_paste = False;
 }
 
-impl Terminal.enable_mouse {
-    self.write(ENABLE_MOUSE);
-    self.mouse = True;
-}
-
-impl Terminal.disable_mouse {
-    self.write(DISABLE_MOUSE);
-    self.mouse = False;
-}
-
 impl Terminal.set_title(title: str) {
     self.write(f"\x1b]0;{title}\x07");
 }
@@ -80,7 +74,6 @@ impl Terminal.restore {
     self.stop();
 }
 
-
 impl _ioctl_winsize(fd: int) -> tuple[int, int] | None {
     try {
         packed = fcntl.ioctl(fd, termios.TIOCGWINSZ, struct.pack("HHHH", 0, 0, 0, 0));
@@ -91,7 +84,6 @@ impl _ioctl_winsize(fd: int) -> tuple[int, int] | None {
     } except Exception {}
     return None;
 }
-
 
 impl Utf8StreamDecoder.init {}
 
@@ -190,10 +182,7 @@ impl Utf8StreamDecoder.feed(data: bytes) -> str {
     return out;
 }
 
-
-impl read_terminal_size(
-    fallback_cols: int = 80, fallback_rows: int = 24
-) -> tuple[int, int] {
+impl read_terminal_size(fallback_cols: int = 80, fallback_rows: int = 24) -> tuple[int, int] {
     for fd in [1, 0, 2] {
         got = _ioctl_winsize(fd);
         if got is not None {
@@ -213,9 +202,23 @@ impl read_terminal_size(
     return (cols, rows);
 }
 
-
-impl ProcessTerminal.postinit {
+impl ProcessTerminal.init(
+    on_input: any = None, on_resize: any = None, on_interrupt: any = None, on_terminate: any = None
+) {
+    self.on_input = on_input;
+    self.on_resize = on_resize;
+    self.on_interrupt = on_interrupt;
+    self.on_terminate = on_terminate;
+    self._fd = -1;
+    self._old_attrs = None;
+    self._old_handler = None;
+    self._old_sigint = None;
+    self._old_sigterm = None;
+    self._old_sighup = None;
     self._utf8 = Utf8StreamDecoder();
+    self._stdin_buf = "";
+    self.eof = False;
+    self.restored = True;
 }
 
 impl ProcessTerminal.write(data: str) {
@@ -231,9 +234,8 @@ impl ProcessTerminal._refresh_size {
     changed = cols != self.columns or rows != self.rows;
     self.columns = cols;
     self.rows = rows;
-    resized = self.on_resize;
-    if changed and resized is not None {
-        resized(cols, rows);
+    if changed and self.on_resize is not None {
+        self.on_resize(cols, rows);
     }
 }
 
@@ -243,9 +245,9 @@ impl ProcessTerminal._on_sigwinch(signum: int, frame: any) {
 
 impl ProcessTerminal._on_terminate_signal(signum: int, frame: any) {
     self.restore();
-    terminated = self.on_terminate;
-    if terminated is not None {
-        terminated();
+    if self.on_terminate is not None {
+        on_terminate: Callable = self.on_terminate;
+        on_terminate();
     } else {
         raise SystemExit(128 + signum);
     }
@@ -253,9 +255,9 @@ impl ProcessTerminal._on_terminate_signal(signum: int, frame: any) {
 
 impl ProcessTerminal._on_sigint(signum: int, frame: any) {
     self.restore();
-    interrupted = self.on_interrupt;
-    if interrupted is not None {
-        interrupted();
+    if self.on_interrupt is not None {
+        on_interrupt: Callable = self.on_interrupt;
+        on_interrupt();
     } else {
         raise KeyboardInterrupt();
     }
@@ -271,7 +273,6 @@ impl ProcessTerminal.start {
     self._fd = 0;
     self._old_attrs = termios.tcgetattr(self._fd);
     tty.setraw(self._fd);
-
     self.started = True;
     self.restored = False;
     try {
@@ -280,12 +281,8 @@ impl ProcessTerminal.start {
         sigint = signal.SIGINT as int;
         self._old_handler = signal.signal(sigwinch, self._on_sigwinch);
         self._old_sigint = signal.signal(sigint, self._on_sigint);
-        self._old_sigterm = signal.signal(
-            signal.SIGTERM as int, self._on_terminate_signal
-        );
-        self._old_sighup = signal.signal(
-            signal.SIGHUP as int, self._on_terminate_signal
-        );
+        self._old_sigterm = signal.signal(signal.SIGTERM as int, self._on_terminate_signal);
+        self._old_sighup = signal.signal(signal.SIGHUP as int, self._on_terminate_signal);
         self.enable_bracketed_paste();
         self.enter_alternate_screen();
         self.hide_cursor();
@@ -305,9 +302,6 @@ impl ProcessTerminal.stop {
         }
         if self.bracketed_paste {
             self.disable_bracketed_paste();
-        }
-        if self.mouse {
-            self.disable_mouse();
         }
         if self.alternate_screen {
             self.leave_alternate_screen();
@@ -371,13 +365,12 @@ impl ProcessTerminal.poll_input(timeout_s: float = 0.0) -> str {
         return "";
     }
     text = self._utf8.feed(data);
-    received = self.on_input;
-    if received is not None {
-        received(text);
+    if self.on_input is not None {
+        on_input: Callable = self.on_input;
+        on_input(text);
     }
     return text;
 }
-
 
 impl synchronized_write(term: Terminal, data: str) {
     term.begin_synchronized_update();

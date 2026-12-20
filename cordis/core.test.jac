@@ -1,14 +1,23 @@
-def model_apply(ctx: EffectContext, fiber: Fiber);
+def model_apply(ctx: EffectContext, fiber: Fiber) {
+    ctx.put("model", "claude-sonnet-5");
+    ctx.put("model.health", "ok");
+}
 
+def tools_apply(ctx: EffectContext, fiber: Fiber) {
+    m = ctx.get("model");
+    ctx.put("tools.read", "read_file(" + str(m) + ")");
+    ctx.put("tools.edit", "edit_file");
+}
 
-def tools_apply(ctx: EffectContext, fiber: Fiber);
+def render_apply(ctx: EffectContext, fiber: Fiber) {
+    ctx.put("renderer", "plain");
+    ctx.put("slash./render", "render_v1");
+}
 
-
-def render_apply(ctx: EffectContext, fiber: Fiber);
-
-
-def render_v2_apply(ctx: EffectContext, fiber: Fiber);
-
+def render_v2_apply(ctx: EffectContext, fiber: Fiber) {
+    ctx.put("renderer", "ansi");
+    ctx.put("slash./render", "render_v2");
+}
 
 test "set is tracked and recoverable at root" {
     ctx = EffectContext();
@@ -21,14 +30,10 @@ test "set is tracked and recoverable at root" {
     assert not ctx.has_key("model");
 }
 
-
 test "dependent waits until provider arrives, then activates" {
     ctx = EffectContext();
     tools = Fiber(
-        name="tools",
-        inject=["model"],
-        provide=["tools.read", "tools.edit"],
-        apply=tools_apply
+        name="tools", inject=["model"], provide=["tools.read", "tools.edit"], apply=tools_apply
     );
     ctx.use(tools);
     assert not tools.active;
@@ -39,16 +44,12 @@ test "dependent waits until provider arrives, then activates" {
     assert ctx.get("tools.read") == "read_file(claude-sonnet-5)";
 }
 
-
 test "unloading provider deactivates dependents and reverts their effects" {
     ctx = EffectContext();
     ctx.use(
         Fiber(
-            name="tools",
-            inject=["model"],
-            provide=["tools.read", "tools.edit"],
-            apply=tools_apply
-        )
+            name="tools", inject=["model"], provide=["tools.read", "tools.edit"], apply=tools_apply
+        ),
     );
     ctx.use(Fiber(name="model", provide=["model", "model.health"], apply=model_apply));
     assert ctx.get("tools.read") is not None;
@@ -60,14 +61,10 @@ test "unloading provider deactivates dependents and reverts their effects" {
     assert not ctx.has_key("model");
 }
 
-
 test "re-providing reactivates waiting dependents" {
     ctx = EffectContext();
     tools = Fiber(
-        name="tools",
-        inject=["model"],
-        provide=["tools.read", "tools.edit"],
-        apply=tools_apply
+        name="tools", inject=["model"], provide=["tools.read", "tools.edit"], apply=tools_apply
     );
     ctx.use(tools);
     model = Fiber(name="model", provide=["model", "model.health"], apply=model_apply);
@@ -80,73 +77,29 @@ test "re-providing reactivates waiting dependents" {
     assert ctx.get("tools.read") is not None;
 }
 
-
 test "hot swap recovers old component effects and installs new ones" {
     ctx = EffectContext();
-    ctx.use(
-        Fiber(
-            name="renderer", provide=["renderer", "slash./render"], apply=render_apply
-        )
-    );
+    ctx.use(Fiber(name="renderer", provide=["renderer", "slash./render"], apply=render_apply));
     assert ctx.get("slash./render") == "render_v1";
 
     ctx.swap(
         "renderer",
-        Fiber(
-            name="renderer",
-            provide=["renderer", "slash./render"],
-            apply=render_v2_apply
-        )
+        Fiber(name="renderer", provide=["renderer", "slash./render"], apply=render_v2_apply),
     );
     assert ctx.get("renderer") == "ansi";
     assert ctx.get("slash./render") == "render_v2";
-    assert len(
-        [
-            k
-            for k in ctx.store
-            if k.startswith("slash.")
-        ]
-    )
-        == 1;
+    assert len([k for k in ctx.store if k.startswith("slash.")]) == 1;
 }
-
 
 test "dispose_all leaves the context empty" {
     ctx = EffectContext();
     ctx.use(Fiber(name="model", provide=["model", "model.health"], apply=model_apply));
     ctx.use(
         Fiber(
-            name="tools",
-            inject=["model"],
-            provide=["tools.read", "tools.edit"],
-            apply=tools_apply
-        )
+            name="tools", inject=["model"], provide=["tools.read", "tools.edit"], apply=tools_apply
+        ),
     );
     ctx.dispose_all();
     assert len(ctx.store) == 0;
     assert len(ctx.registry) == 0;
-}
-
-impl model_apply(ctx: EffectContext, fiber: Fiber) {
-    ctx.put("model", "claude-sonnet-5");
-    ctx.put("model.health", "ok");
-}
-
-
-impl tools_apply(ctx: EffectContext, fiber: Fiber) {
-    m = ctx.get("model");
-    ctx.put("tools.read", "read_file(" + str(m) + ")");
-    ctx.put("tools.edit", "edit_file");
-}
-
-
-impl render_apply(ctx: EffectContext, fiber: Fiber) {
-    ctx.put("renderer", "plain");
-    ctx.put("slash./render", "render_v1");
-}
-
-
-impl render_v2_apply(ctx: EffectContext, fiber: Fiber) {
-    ctx.put("renderer", "ansi");
-    ctx.put("slash./render", "render_v2");
 }

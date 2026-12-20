@@ -1,28 +1,56 @@
+import from ui.model { MainScreen, Prompt, ApprovalOverlay, UiRegion, Layer, node_id }
+
+import from ui.mutation { append_child, detach }
+
+import from ui.layout_types {
+    AxisSize,
+    LayoutSpec,
+    LayoutState,
+    Rect,
+    fill_axis,
+    fixed_axis,
+    grow_axis,
+    intrinsic_axis,
+    rect_of,
+}
+
+import from ui.virtual_terminal { VirtualTerminal }
+
 node TextRegion(UiRegion) {
     has label: str = "";
 }
 
+def _sp(width: AxisSize, height: AxisSize) -> LayoutSpec {
+    return LayoutSpec(width=width, height=height);
+}
 
-def _sp(width: AxisSize, height: AxisSize) -> LayoutSpec;
+def _fill_fill -> LayoutSpec {
+    return _sp(fill_axis(), fill_axis());
+}
 
+def _grow_region -> LayoutSpec {
+    return _sp(fill_axis(), grow_axis(1.0));
+}
 
-def _fill_fill -> LayoutSpec;
+def _intrinsic_spec -> LayoutSpec {
+    return _sp(intrinsic_axis(), intrinsic_axis());
+}
 
+def _fixed_height(h: float) -> LayoutSpec {
+    return _sp(fill_axis(), fixed_axis(h));
+}
 
-def _grow_region -> LayoutSpec;
+def _box(w: float, h: float) -> LayoutSpec {
+    return _sp(fixed_axis(w), fixed_axis(h));
+}
 
-
-def _intrinsic_spec -> LayoutSpec;
-
-
-def _fixed_height(h: float) -> LayoutSpec;
-
-
-def _box(w: float, h: float) -> LayoutSpec;
-
-
-def _rect_of(state: LayoutState, n: UiNode) -> Rect;
-
+def _rect_of(state: LayoutState, n: UiNode) -> Rect {
+    r = rect_of(state, n);
+    if r is None {
+        raise AssertionError("no published frame entry for node");
+    }
+    return r;
+}
 
 obj ShellFixture {
     has renderer: Renderer,
@@ -32,12 +60,33 @@ obj ShellFixture {
         bot: TextRegion;
 }
 
+def _shell_renderer(columns: int = 40, rows: int = 12) -> ShellFixture {
+    renderer = create_renderer(columns, rows);
+    screen = MainScreen(key="main");
+    top = TextRegion(key="top", label="top");
+    mid = TextRegion(key="mid", label="mid");
+    bot = TextRegion(key="bot", label="bot");
+    append_child(screen, top);
+    append_child(screen, mid);
+    append_child(screen, bot);
+    set_node_contract(renderer, screen, _intrinsic_spec());
+    set_node_contract(renderer, top, _fixed_height(1.0));
+    set_node_contract(renderer, mid, _grow_region());
+    set_node_contract(renderer, bot, _fixed_height(1.0));
+    set_node_content(renderer, top, ["TOP"]);
+    set_node_content(renderer, mid, ["mid"]);
+    set_node_content(renderer, bot, ["BOT"]);
+    return ShellFixture(renderer=renderer, screen=screen, top=top, mid=mid, bot=bot);
+}
 
-def _shell_renderer(columns: int = 40, rows: int = 12) -> ShellFixture;
-
-
-def _rows_contain(rows: list[str], needle: str) -> bool;
-
+def _rows_contain(rows: list[str], needle: str) -> bool {
+    for row in rows {
+        if needle in row {
+            return True;
+        }
+    }
+    return False;
+}
 
 test "create_renderer owns empty layout registry at terminal size" {
     renderer = create_renderer(40, 12);
@@ -46,7 +95,6 @@ test "create_renderer owns empty layout registry at terminal size" {
     assert renderer.cursor_node_id == "";
     assert renderer.damage == [];
 }
-
 
 test "request_cursor and clear_cursor track a single holder" {
     renderer = create_renderer();
@@ -57,7 +105,6 @@ test "request_cursor and clear_cursor track a single holder" {
     clear_cursor(renderer);
     assert renderer.cursor_node_id == "";
 }
-
 
 test "first paint fills expected cells without full clear" {
     shell = _shell_renderer(40, 8);
@@ -76,7 +123,6 @@ test "first paint fills expected cells without full clear" {
     assert result.sync_wrapped == True;
     term.stop();
 }
-
 
 test "growth damages union of old and new mid bounds and shifts bot" {
     shell = _shell_renderer(40, 10);
@@ -106,7 +152,6 @@ test "growth damages union of old and new mid bounds and shifts bot" {
     assert cells[bot_y_after].startswith("BOT");
     term.stop();
 }
-
 
 test "shrink repairs uncovered cells without full clear" {
     shell = _shell_renderer(40, 10);
@@ -149,7 +194,6 @@ test "shrink repairs uncovered cells without full clear" {
     term.stop();
 }
 
-
 test "sibling move after height change repaints shifted region" {
     shell = _shell_renderer(40, 10);
     renderer = shell.renderer;
@@ -176,7 +220,6 @@ test "sibling move after height change repaints shifted region" {
     assert len(result.patch_rects) >= 1;
     term.stop();
 }
-
 
 test "resize recomputes wrap and keeps node ids" {
     renderer = create_renderer(40, 8);
@@ -206,7 +249,6 @@ test "resize recomputes wrap and keeps node ids" {
     term.stop();
 }
 
-
 test "unicode content paints without corrupting neighbor cells" {
     renderer = create_renderer(20, 4);
     screen = MainScreen(key="main");
@@ -224,7 +266,6 @@ test "unicode content paints without corrupting neighbor cells" {
     assert result.used_full_clear == False;
     term.stop();
 }
-
 
 test "overlay close damages old rect and restores underlying cells" {
     renderer = create_renderer(40, 12);
@@ -250,8 +291,7 @@ test "overlay close damages old rect and restores underlying cells" {
     term.clear_writes();
 
     detach_node(renderer, overlay);
-
-    for e in [edge screen->:Layer:->overlay] {
+    for e in [edge screen ->:Layer:-> overlay] {
         del e;
     }
     detach(overlay);
@@ -262,7 +302,6 @@ test "overlay close damages old rect and restores underlying cells" {
     assert not _rows_contain(cells_after, "Approve");
     assert result.used_full_clear == False;
     assert frame_used_full_clear(term.writes) == False;
-
     covered = False;
     for d in result.damage {
         if d.rect.intersects(overlay_rect) or d.reason == "detach" {
@@ -272,7 +311,6 @@ test "overlay close damages old rect and restores underlying cells" {
     assert covered;
     term.stop();
 }
-
 
 test "cursor placed in prompt region and cleared on detach" {
     renderer = create_renderer(40, 6);
@@ -295,13 +333,11 @@ test "cursor placed in prompt region and cleared on detach" {
     term.clear_writes();
     detach_node(renderer, prompt);
     detach(prompt);
-
     result2 = render_frame(renderer, screen, term);
     assert renderer.cursor_node_id == "";
     assert result2.cursor_row == -1 or result2.cursor_col == -1;
     term.stop();
 }
-
 
 test "localized semantic edit writes fewer cells than full frame" {
     shell = _shell_renderer(40, 12);
@@ -327,7 +363,6 @@ test "localized semantic edit writes fewer cells than full frame" {
     term.stop();
 }
 
-
 test "desired_cells matches painted virtual terminal snapshot" {
     shell = _shell_renderer(20, 6);
     renderer = shell.renderer;
@@ -343,7 +378,6 @@ test "desired_cells matches painted virtual terminal snapshot" {
     assert desired[5].startswith("BOT");
     term.stop();
 }
-
 
 test "viewport change between frames adds full-frame resize damage" {
     shell = _shell_renderer(30, 8);
@@ -372,7 +406,6 @@ test "viewport change between frames adds full-frame resize damage" {
     }
     assert second_has_resize;
     assert second.used_full_clear == False;
-
     third = render_frame(renderer, screen, term);
     third_has_resize = False;
     for d in third.damage {
@@ -383,7 +416,6 @@ test "viewport change between frames adds full-frame resize damage" {
     assert not third_has_resize;
     term.stop();
 }
-
 
 test "resize shrink repaints wrapped rows matching desired snapshot" {
     renderer = create_renderer(40, 6);
@@ -409,7 +441,6 @@ test "resize shrink repaints wrapped rows matching desired snapshot" {
     assert after.height > before.height;
     assert result.used_full_clear == False;
     assert frame_used_full_clear(term.writes) == False;
-
     painted = term.capture_cells();
     desired = desired_cells(renderer, screen);
     assert len(painted) == len(desired);
@@ -418,7 +449,6 @@ test "resize shrink repaints wrapped rows matching desired snapshot" {
     }
     term.stop();
 }
-
 
 test "resize grow paints newly exposed rows incrementally" {
     renderer = create_renderer(20, 8);
@@ -434,9 +464,7 @@ test "resize grow paints newly exposed rows incrementally" {
     set_node_contract(renderer, body, _grow_region());
     set_node_contract(renderer, bot, _fixed_height(1.0));
     set_node_content(renderer, top, ["TOP"]);
-    set_node_content(
-        renderer, body, ["r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7", "r8"],
-    );
+    set_node_content(renderer, body, ["r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7", "r8"]);
     set_node_content(renderer, bot, ["BOT"]);
 
     term = VirtualTerminal(columns=20, rows=8);
@@ -456,7 +484,6 @@ test "resize grow paints newly exposed rows incrementally" {
     assert frame_used_full_clear(term.writes) == False;
     term.stop();
 }
-
 
 test "overlapping overlays stack by z_index and closing top reveals lower" {
     renderer = create_renderer(40, 10);
@@ -480,12 +507,11 @@ test "overlapping overlays stack by z_index and closing top reveals lower" {
     term.start();
     render_frame(renderer, screen, term);
     cells = term.capture_cells();
-
     assert _rows_contain(cells, "BRAVO");
     assert not _rows_contain(cells, "ALPHA");
 
     detach_node(renderer, higher);
-    for e in [edge screen->:Layer:->higher] {
+    for e in [edge screen ->:Layer:-> higher] {
         del e;
     }
     detach(higher);
@@ -498,7 +524,6 @@ test "overlapping overlays stack by z_index and closing top reveals lower" {
     assert frame_used_full_clear(term.writes) == False;
     term.stop();
 }
-
 
 test "cursor relocation emits terminal position update at new cell" {
     shell = _shell_renderer(30, 8);
@@ -527,7 +552,6 @@ test "cursor relocation emits terminal position update at new cell" {
     term.stop();
 }
 
-
 test "disjoint edits yield separate small patch rects" {
     shell = _shell_renderer(40, 12);
     renderer = shell.renderer;
@@ -544,7 +568,6 @@ test "disjoint edits yield separate small patch rects" {
     mark_semantic_dirty(renderer, top);
     mark_semantic_dirty(renderer, bot);
     result = render_frame(renderer, screen, term);
-
     assert len(result.patch_rects) == 2;
     total_area = 0;
     for r in result.patch_rects {
@@ -555,11 +578,9 @@ test "disjoint edits yield separate small patch rects" {
     cells = term.capture_cells();
     assert cells[0].startswith("HEAD");
     assert cells[_rect_of(renderer.layout, bot).y].startswith("FOOT");
-
     assert "mid" in cells[1];
     term.stop();
 }
-
 
 test "compute_damage unions prev and current rects after growth" {
     shell = _shell_renderer(30, 10);
@@ -569,7 +590,6 @@ test "compute_damage unions prev and current rects after growth" {
     set_node_contract(renderer, mid, _intrinsic_spec());
     term = VirtualTerminal(columns=30, rows=10);
     term.start();
-
     render_frame(renderer, screen, term);
     set_node_content(renderer, mid, ["a", "b", "c", "d"]);
     mark_layout_dirty(renderer, mid);
@@ -579,72 +599,4 @@ test "compute_damage unions prev and current rects after growth" {
     total = damage_cell_count(damage);
     assert total >= 30;
     term.stop();
-}
-
-impl _sp(width: AxisSize, height: AxisSize) -> LayoutSpec {
-    return LayoutSpec(width=width, height=height);
-}
-
-
-impl _fill_fill -> LayoutSpec {
-    return _sp(fill_axis(), fill_axis());
-}
-
-
-impl _grow_region -> LayoutSpec {
-    return _sp(fill_axis(), grow_axis(1.0));
-}
-
-
-impl _intrinsic_spec -> LayoutSpec {
-    return _sp(intrinsic_axis(), intrinsic_axis());
-}
-
-
-impl _fixed_height(h: float) -> LayoutSpec {
-    return _sp(fill_axis(), fixed_axis(h));
-}
-
-
-impl _box(w: float, h: float) -> LayoutSpec {
-    return _sp(fixed_axis(w), fixed_axis(h));
-}
-
-
-impl _rect_of(state: LayoutState, n: UiNode) -> Rect {
-    r = rect_of(state, n);
-    if r is None {
-        raise AssertionError("no published frame entry for node");
-    }
-    return r;
-}
-
-
-impl _shell_renderer(columns: int = 40, rows: int = 12) -> ShellFixture {
-    renderer = create_renderer(columns, rows);
-    screen = MainScreen(key="main");
-    top = TextRegion(key="top", label="top");
-    mid = TextRegion(key="mid", label="mid");
-    bot = TextRegion(key="bot", label="bot");
-    append_child(screen, top);
-    append_child(screen, mid);
-    append_child(screen, bot);
-    set_node_contract(renderer, screen, _intrinsic_spec());
-    set_node_contract(renderer, top, _fixed_height(1.0));
-    set_node_contract(renderer, mid, _grow_region());
-    set_node_contract(renderer, bot, _fixed_height(1.0));
-    set_node_content(renderer, top, ["TOP"]);
-    set_node_content(renderer, mid, ["mid"]);
-    set_node_content(renderer, bot, ["BOT"]);
-    return ShellFixture(renderer=renderer, screen=screen, top=top, mid=mid, bot=bot,);
-}
-
-
-impl _rows_contain(rows: list[str], needle: str) -> bool {
-    for row in rows {
-        if needle in row {
-            return True;
-        }
-    }
-    return False;
 }

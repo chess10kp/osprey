@@ -3,18 +3,15 @@ impl TextEvent.init(text: str = "") {
     self.text = text;
 }
 
-
 impl KeyEvent.init(key: str = "") {
     self.kind = "key";
     self.key = key;
 }
 
-
 impl PasteEvent.init(text: str = "") {
     self.kind = "paste";
     self.text = text;
 }
-
 
 impl ResizeEvent.init(width: int = 0, height: int = 0) {
     self.kind = "resize";
@@ -22,13 +19,8 @@ impl ResizeEvent.init(width: int = 0, height: int = 0) {
     self.height = height;
 }
 
-
 impl MouseEvent.init(
-    button: int = 0,
-    x: int = 0,
-    y: int = 0,
-    pressed: bool = False,
-    motion: bool = False,
+    button: int = 0, x: int = 0, y: int = 0, pressed: bool = False, motion: bool = False
 ) {
     self.kind = "mouse";
     self.button = button;
@@ -38,7 +30,6 @@ impl MouseEvent.init(
     self.motion = motion;
 }
 
-
 impl StreamChunkEvent.init(text: str = "") {
     self.kind = "stream";
     self.text = text;
@@ -47,7 +38,6 @@ impl StreamChunkEvent.init(text: str = "") {
 impl EofEvent.init {
     self.kind = "eof";
 }
-
 
 impl InterruptEvent.init {
     self.kind = "interrupt";

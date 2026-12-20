@@ -17,8 +17,8 @@ obj InputNormalizer {
     def feed_stream(text: str);
     def flush_buffer -> list[HostEvent];
     def flush_coalesced -> list[HostEvent];
+
     def clear;
 }
-
 
 def coalesce_events(events: list[HostEvent]) -> list[HostEvent];

@@ -11,9 +11,7 @@ impl Rect.is_empty -> bool {
 }
 
 impl Rect.contains_point(col: int, row: int) -> bool {
-    return (
-        col >= self.x and col < self.right() and row >= self.y and row < self.bottom()
-    );
+    return (col >= self.x and col < self.right() and row >= self.y and row < self.bottom());
 }
 
 impl Rect.intersects(other: Rect) -> bool {
@@ -29,9 +27,8 @@ impl Rect.intersects(other: Rect) -> bool {
 }
 
 impl Rect.copy -> Rect {
-    return Rect(x=self.x, y=self.y, width=self.width, height=self.height,);
+    return Rect(x=self.x, y=self.y, width=self.width, height=self.height);
 }
-
 
 impl rect_union(a: Rect, b: Rect) -> Rect {
     if a.is_empty() {

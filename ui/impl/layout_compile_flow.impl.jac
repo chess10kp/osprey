@@ -8,14 +8,12 @@ impl _flow_weight(size: AxisSize) -> float {
     return 0.0;
 }
 
-
 impl _flow_hard_claim(size: AxisSize) -> float {
     if size.mode == SizeMode.FIXED {
         return _req(size.preferred);
     }
     return 0.0;
 }
-
 
 impl _flow_soft_claim(size: AxisSize, natural: float | None) -> float {
     if size.mode == SizeMode.FIXED {
@@ -32,7 +30,6 @@ impl _flow_soft_claim(size: AxisSize, natural: float | None) -> float {
     }
     return 0.0;
 }
-
 
 impl _allocate_span(children: list[_FlowChild], span: float) -> _Allocation {
     n = len(children);
@@ -59,9 +56,7 @@ impl _allocate_span(children: list[_FlowChild], span: float) -> _Allocation {
         if _flow_weight(children[i].size) > 0.0 {
             active.append(i);
         } else {
-            alloc.targets[i] = max(
-                0.0, _flow_soft_claim(children[i].size, children[i].natural)
-            );
+            alloc.targets[i] = max(0.0, _flow_soft_claim(children[i].size, children[i].natural));
         }
     }
     while len(active) {
@@ -91,9 +86,7 @@ impl _allocate_span(children: list[_FlowChild], span: float) -> _Allocation {
         }
         if not frozen {
             for i in active {
-                alloc.targets[i] = max(
-                    0.0, remaining * (_flow_weight(children[i].size) / wsum)
-                );
+                alloc.targets[i] = max(0.0, remaining * (_flow_weight(children[i].size) / wsum));
             }
             break;
         }
@@ -118,7 +111,6 @@ impl _allocate_span(children: list[_FlowChild], span: float) -> _Allocation {
     }
     return alloc;
 }
-
 
 impl _emit_partition(
     result: CompileResult,
@@ -157,7 +149,7 @@ impl _emit_partition(
     alloc = _allocate_span(flow_kids, span_flow);
     if _wants(phase, horizontal_flow) {
         info = PartitionInfo(
-            parent_id=parent_edges.id_str, horizontal=horizontal_flow, span=span_flow,
+            parent_id=parent_edges.id_str, horizontal=horizontal_flow, span=span_flow
         );
         for i in range(len(flow_kids)) {
             kid_size = flow_kids[i].size;
@@ -178,23 +170,18 @@ impl _emit_partition(
             LayoutDiagnostic(
                 code=LayoutError.OVERFLOW,
                 severity=LayoutSeverity.WARNING,
-                message="flow partition exceeds parent span; "
-                "non-flexible claims kept",
+                message="flow partition exceeds parent span; " "non-flexible claims kept",
                 node_ids=[parent_edges.id_str],
-            )
+            ),
         );
     }
-
     if len(flow_kids) and _wants(phase, horizontal_flow) {
         if not _emit(
             result,
-            _expr(
-                [
-                    _t(_axis_start(flow_kids[0].ent.edges, horizontal_flow)),
-                    _t(_axis_start(parent_edges, horizontal_flow), -1.0),
-
-                ]
-            ),
+            _expr([
+                _t(_axis_start(flow_kids[0].ent.edges, horizontal_flow)),
+                _t(_axis_start(parent_edges, horizontal_flow), -1.0),
+            ]),
             Relation.EQ,
             StrengthTier.REQUIRED,
             _prov("flow", parent_edges.id_str, flow_label),
@@ -204,15 +191,10 @@ impl _emit_partition(
         for i in range(1, len(flow_kids)) {
             if not _emit(
                 result,
-                _expr(
-                    [
-                        _t(_axis_start(flow_kids[i].ent.edges, horizontal_flow)),
-                        _t(
-                            _axis_end(flow_kids[i - 1].ent.edges, horizontal_flow), -1.0
-                        ),
-
-                    ]
-                ),
+                _expr([
+                    _t(_axis_start(flow_kids[i].ent.edges, horizontal_flow)),
+                    _t(_axis_end(flow_kids[i - 1].ent.edges, horizontal_flow), -1.0),
+                ]),
                 Relation.EQ,
                 StrengthTier.REQUIRED,
                 _prov("flow", parent_edges.id_str, flow_label),
@@ -235,9 +217,8 @@ impl _emit_partition(
                     [
                         _t(_axis_end(kid_edges, horizontal_flow)),
                         _t(_axis_start(kid_edges, horizontal_flow), -1.0),
-
                     ],
-                    -alloc.targets[i]
+                    -alloc.targets[i],
                 ),
                 Relation.EQ,
                 StrengthTier.REQUIRED,
@@ -271,43 +252,29 @@ impl _emit_partition(
                 return False;
             }
         }
-
         if _wants(phase, not horizontal_flow) {
-            if not _emit_cross_axis(
-                result, kid.ent, owner, natural_sizes, not horizontal_flow,
-            ) {
+            if not _emit_cross_axis(result, kid.ent, owner, natural_sizes, not horizontal_flow) {
                 return False;
             }
         }
-
         child_span_w = alloc.targets[i] if horizontal_flow else span_w;
         child_span_h = span_h if horizontal_flow else alloc.targets[i];
         if isinstance(kid.ent.scoped.target, UiContainer) {
             if not _emit_partition(
-                result,
-                kid.ent,
-                entries_by_id,
-                natural_sizes,
-                child_span_w,
-                child_span_h,
-                phase,
+                result, kid.ent, entries_by_id, natural_sizes, child_span_w, child_span_h, phase
             ) {
                 return False;
             }
         }
     }
-
     if has_flexible and not alloc.hard_overflow and _wants(phase, horizontal_flow) {
         last_edges = flow_kids[len(flow_kids) - 1].ent.edges;
         if not _emit(
             result,
-            _expr(
-                [
-                    _t(_axis_end(last_edges, horizontal_flow)),
-                    _t(_axis_end(parent_edges, horizontal_flow), -1.0),
-
-                ]
-            ),
+            _expr([
+                _t(_axis_end(last_edges, horizontal_flow)),
+                _t(_axis_end(parent_edges, horizontal_flow), -1.0),
+            ]),
             Relation.EQ,
             StrengthTier.REQUIRED,
             _prov("flow", parent_edges.id_str, flow_label),
@@ -318,10 +285,7 @@ impl _emit_partition(
     return True;
 }
 
-
-impl _ordered_flow_children(
-    owner: _Entry, entries_by_id: dict[str, _Entry],
-) -> list[_Entry] {
+impl _ordered_flow_children(owner: _Entry, entries_by_id: dict[str, _Entry]) -> list[_Entry] {
     out: list[_Entry] = [];
     if not isinstance(owner.scoped.target, UiContainer) {
         return out;

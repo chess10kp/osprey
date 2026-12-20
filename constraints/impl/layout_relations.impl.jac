@@ -4,15 +4,12 @@ impl node_vars(base_id: int) -> dict[str, Variable] {
         "top": Variable(id=base_id + 1),
         "width": Variable(id=base_id + 2),
         "height": Variable(id=base_id + 3),
-
     };
 }
-
 
 impl _term(v: Variable, coefficient: float = 1.0) -> Term {
     return Term(variable=v, coefficient=coefficient);
 }
-
 
 impl _constraint(
     terms: list[Term],
@@ -27,19 +24,15 @@ impl _constraint(
     );
 }
 
-
 impl affine_constraint(
     expression: Expression,
     relation: Relation = Relation.EQ,
     strength: StrengthTier = StrengthTier.REQUIRED,
 ) -> Constraint {
     return Constraint(
-        expression=normalize_expression(expression),
-        relation=relation,
-        strength=strength,
+        expression=normalize_expression(expression), relation=relation, strength=strength
     );
 }
-
 
 impl above(
     source: dict[str, Variable],
@@ -49,18 +42,12 @@ impl above(
 ) -> list[Constraint] {
     return [
         _constraint(
-            [
-                _term(source["top"]),
-                _term(source["height"]),
-                _term(target["top"], -1.0),
-
-            ],
+            [_term(source["top"]), _term(source["height"]), _term(target["top"], -1.0)],
             constant=gap,
-            strength=strength
-        )
+            strength=strength,
+        ),
     ];
 }
-
 
 impl below(
     source: dict[str, Variable],
@@ -70,18 +57,12 @@ impl below(
 ) -> list[Constraint] {
     return [
         _constraint(
-            [
-                _term(source["top"]),
-                _term(target["top"], -1.0),
-                _term(target["height"], -1.0),
-
-            ],
+            [_term(source["top"]), _term(target["top"], -1.0), _term(target["height"], -1.0)],
             constant=-gap,
-            strength=strength
-        )
+            strength=strength,
+        ),
     ];
 }
-
 
 impl left_of(
     source: dict[str, Variable],
@@ -91,18 +72,12 @@ impl left_of(
 ) -> list[Constraint] {
     return [
         _constraint(
-            [
-                _term(source["left"]),
-                _term(source["width"]),
-                _term(target["left"], -1.0),
-
-            ],
+            [_term(source["left"]), _term(source["width"]), _term(target["left"], -1.0)],
             constant=gap,
-            strength=strength
-        )
+            strength=strength,
+        ),
     ];
 }
-
 
 impl right_of(
     source: dict[str, Variable],
@@ -112,31 +87,20 @@ impl right_of(
 ) -> list[Constraint] {
     return [
         _constraint(
-            [
-                _term(source["left"]),
-                _term(target["left"], -1.0),
-                _term(target["width"], -1.0),
-
-            ],
+            [_term(source["left"]), _term(target["left"], -1.0), _term(target["width"], -1.0)],
             constant=-gap,
-            strength=strength
-        )
+            strength=strength,
+        ),
     ];
 }
-
 
 impl align_left(
     source: dict[str, Variable],
     target: dict[str, Variable],
     strength: StrengthTier = StrengthTier.STRONG,
 ) -> list[Constraint] {
-    return [
-        _constraint(
-            [_term(source["left"]), _term(target["left"], -1.0), ], strength=strength
-        )
-    ];
+    return [_constraint([_term(source["left"]), _term(target["left"], -1.0)], strength=strength)];
 }
-
 
 impl align_right(
     source: dict[str, Variable],
@@ -150,26 +114,19 @@ impl align_right(
                 _term(source["width"]),
                 _term(target["left"], -1.0),
                 _term(target["width"], -1.0),
-
             ],
-            strength=strength
-        )
+            strength=strength,
+        ),
     ];
 }
-
 
 impl align_top(
     source: dict[str, Variable],
     target: dict[str, Variable],
     strength: StrengthTier = StrengthTier.STRONG,
 ) -> list[Constraint] {
-    return [
-        _constraint(
-            [_term(source["top"]), _term(target["top"], -1.0), ], strength=strength
-        )
-    ];
+    return [_constraint([_term(source["top"]), _term(target["top"], -1.0)], strength=strength)];
 }
-
 
 impl align_bottom(
     source: dict[str, Variable],
@@ -183,13 +140,11 @@ impl align_bottom(
                 _term(source["height"]),
                 _term(target["top"], -1.0),
                 _term(target["height"], -1.0),
-
             ],
-            strength=strength
-        )
+            strength=strength,
+        ),
     ];
 }
-
 
 impl center_x(
     source: dict[str, Variable],
@@ -203,13 +158,11 @@ impl center_x(
                 _term(source["width"], 0.5),
                 _term(target["left"], -1.0),
                 _term(target["width"], -0.5),
-
             ],
-            strength=strength
-        )
+            strength=strength,
+        ),
     ];
 }
-
 
 impl center_y(
     source: dict[str, Variable],
@@ -223,13 +176,11 @@ impl center_y(
                 _term(source["height"], 0.5),
                 _term(target["top"], -1.0),
                 _term(target["height"], -0.5),
-
             ],
-            strength=strength
-        )
+            strength=strength,
+        ),
     ];
 }
-
 
 impl fill_width(
     source: dict[str, Variable],
@@ -242,7 +193,6 @@ impl fill_width(
     return result;
 }
 
-
 impl fill_height(
     source: dict[str, Variable],
     target: dict[str, Variable],
@@ -254,19 +204,13 @@ impl fill_height(
     return result;
 }
 
-
 impl same_width(
     source: dict[str, Variable],
     target: dict[str, Variable],
     strength: StrengthTier = StrengthTier.STRONG,
 ) -> list[Constraint] {
-    return [
-        _constraint(
-            [_term(source["width"]), _term(target["width"], -1.0), ], strength=strength
-        )
-    ];
+    return [_constraint([_term(source["width"]), _term(target["width"], -1.0)], strength=strength)];
 }
-
 
 impl same_height(
     source: dict[str, Variable],
@@ -274,61 +218,33 @@ impl same_height(
     strength: StrengthTier = StrengthTier.STRONG,
 ) -> list[Constraint] {
     return [
-        _constraint(
-            [_term(source["height"]), _term(target["height"], -1.0), ],
-            strength=strength
-        )
+        _constraint([_term(source["height"]), _term(target["height"], -1.0)], strength=strength),
     ];
 }
-
 
 impl width_nonnegative(
-    layout_node: dict[str, Variable], strength: StrengthTier = StrengthTier.REQUIRED,
+    layout_node: dict[str, Variable], strength: StrengthTier = StrengthTier.REQUIRED
 ) -> list[Constraint] {
-    return [
-        _constraint(
-            [_term(layout_node["width"])], relation=Relation.GEQ, strength=strength,
-        )
-    ];
+    return [_constraint([_term(layout_node["width"])], relation=Relation.GEQ, strength=strength)];
 }
-
 
 impl height_nonnegative(
-    layout_node: dict[str, Variable], strength: StrengthTier = StrengthTier.REQUIRED,
+    layout_node: dict[str, Variable], strength: StrengthTier = StrengthTier.REQUIRED
 ) -> list[Constraint] {
-    return [
-        _constraint(
-            [_term(layout_node["height"])], relation=Relation.GEQ, strength=strength,
-        )
-    ];
+    return [_constraint([_term(layout_node["height"])], relation=Relation.GEQ, strength=strength)];
 }
-
 
 impl preferred_width(
-    layout_node: dict[str, Variable],
-    preferred: float,
-    strength: StrengthTier = StrengthTier.WEAK,
+    layout_node: dict[str, Variable], preferred: float, strength: StrengthTier = StrengthTier.WEAK
 ) -> list[Constraint] {
-    return [
-        _constraint(
-            [_term(layout_node["width"])], constant=-preferred, strength=strength,
-        )
-    ];
+    return [_constraint([_term(layout_node["width"])], constant=-preferred, strength=strength)];
 }
-
 
 impl preferred_height(
-    layout_node: dict[str, Variable],
-    preferred: float,
-    strength: StrengthTier = StrengthTier.WEAK,
+    layout_node: dict[str, Variable], preferred: float, strength: StrengthTier = StrengthTier.WEAK
 ) -> list[Constraint] {
-    return [
-        _constraint(
-            [_term(layout_node["height"])], constant=-preferred, strength=strength,
-        )
-    ];
+    return [_constraint([_term(layout_node["height"])], constant=-preferred, strength=strength)];
 }
-
 
 impl vertical_flow(
     parent: dict[str, Variable],
@@ -352,7 +268,6 @@ impl vertical_flow(
     return result;
 }
 
-
 impl horizontal_flow(
     parent: dict[str, Variable],
     children: list[dict[str, Variable]],
@@ -375,7 +290,6 @@ impl horizontal_flow(
     return result;
 }
 
-
 impl column(
     parent: dict[str, Variable],
     children: list[dict[str, Variable]],
@@ -384,7 +298,6 @@ impl column(
 ) -> list[Constraint] {
     return vertical_flow(parent, children, gap, fill);
 }
-
 
 impl row(
     parent: dict[str, Variable],
@@ -395,7 +308,6 @@ impl row(
     return horizontal_flow(parent, children, gap, fill);
 }
 
-
 impl align_center_x(
     source: dict[str, Variable],
     target: dict[str, Variable],
@@ -403,7 +315,6 @@ impl align_center_x(
 ) -> list[Constraint] {
     return center_x(source, target, strength);
 }
-
 
 impl align_center_y(
     source: dict[str, Variable],

@@ -26,11 +26,9 @@ impl style_attrs_for(style_id: str) -> StyleAttrs {
     return StyleAttrs();
 }
 
-
 impl _span(text: str, style_id: str = "default") -> ProjSpan {
-    return ProjSpan(text=text, style_id=style_id, attrs=style_attrs_for(style_id),);
+    return ProjSpan(text=text, style_id=style_id, attrs=style_attrs_for(style_id));
 }
-
 
 impl project_inline_spans(text: str) -> list[ProjSpan] {
     if not text {
@@ -38,13 +36,17 @@ impl project_inline_spans(text: str) -> list[ProjSpan] {
     }
     out: list[ProjSpan] = [];
     i = 0;
-    for m in _INLINE_RE.finditer(text) {
-        start = int(m.start());
-        end = int(m.end());
+    while i < len(text) {
+        m = _INLINE_RE.search(text, i);
+        if m is None {
+            break;
+        }
+        start: int = m.start();
+        end: int = m.end();
         if start > i {
             out.append(_span(text[i:start], "default"));
         }
-        raw = str(m.group(0));
+        raw: str = m.group(0);
         if raw.startswith("**") and raw.endswith("**") and len(raw) >= 4 {
             out.append(_span(raw[2:-2], "strong"));
         } elif raw.startswith("~~") and raw.endswith("~~") and len(raw) >= 4 {
@@ -67,124 +69,26 @@ impl project_inline_spans(text: str) -> list[ProjSpan] {
     return out;
 }
 
-
 impl _line_plain(text: str, style_id: str = "default") -> ProjLine {
     return ProjLine(spans=[_span(text, style_id)]);
 }
 
-
 impl _line_inline(text: str) -> ProjLine {
     return ProjLine(spans=project_inline_spans(text));
 }
-
-
-impl wrap_inline(text: str, width: int) -> list[list[ProjSpan]] {
-    width = max(1, width);
-    words: list[list[ProjSpan]] = [];
-    gaps: list[bool] = [];
-    cur: list[ProjSpan] = [];
-    gap = False;
-    lead = False;
-    for s in project_inline_spans(text) {
-        for piece in re.findall(r"\s+|\S+", s.text) {
-            if piece.isspace() {
-                if cur {
-                    words.append(cur);
-                    gaps.append(lead);
-                    cur = [];
-                }
-                gap = True;
-                continue;
-            }
-            if not cur {
-                lead = gap;
-            }
-            cur.append(ProjSpan(text=piece, style_id=s.style_id, attrs=s.attrs));
-            gap = False;
-        }
-    }
-    if cur {
-        words.append(cur);
-        gaps.append(lead);
-    }
-    rows: list[list[ProjSpan]] = [];
-    row: list[ProjSpan] = [];
-    used = 0;
-    for (k, word) in enumerate(words) {
-        ww = _spans_width(word);
-        sep = 1 if (row and gaps[k]) else 0;
-        if row and used + sep + ww > width {
-            rows.append(row);
-            row = [];
-            used = 0;
-            sep = 0;
-        }
-        if ww > width {
-            chunks = _split_long(word, width - used if not row else width);
-            for c in chunks[:-1] {
-                rows.append(row + c);
-                row = [];
-                used = 0;
-            }
-            row = row + chunks[-1];
-            used = _spans_width(row);
-            continue;
-        }
-        if sep {
-            row.append(_span(" ", "default"));
-        }
-        row += word;
-        used += sep + ww;
-    }
-    if row or not rows {
-        rows.append(row or [_span("")]);
-    }
-    return rows;
-}
-
-
-impl _split_long(word: list[ProjSpan], width: int) -> list[list[ProjSpan]] {
-    width = max(1, width);
-    out: list[list[ProjSpan]] = [];
-    row: list[ProjSpan] = [];
-    used = 0;
-    for p in word {
-        buf = "";
-        for ch in p.text {
-            cw = display_width(ch);
-            if used + cw > width and (used > 0 or buf) {
-                if buf {
-                    row.append(ProjSpan(text=buf, style_id=p.style_id, attrs=p.attrs));
-                }
-                out.append(row);
-                row = [];
-                used = 0;
-                buf = "";
-            }
-            buf += ch;
-            used += cw;
-        }
-        if buf {
-            row.append(ProjSpan(text=buf, style_id=p.style_id, attrs=p.attrs));
-        }
-    }
-    out.append(row);
-    return out;
-}
-
 
 impl project_markdown(source: str, width: int = 80) -> list[ProjLine] {
     lines_out: list[ProjLine] = [];
     if not source {
         return [_line_plain("")];
     }
-    raw_lines = source.replace("\r\n", "\n").replace("\r", "\n").split("\n");
+    raw_lines: list[str] = source.replace("\r\n", "\n").replace("\r", "\n").split("\n");
     i = 0;
     n = len(raw_lines);
     in_fence = False;
     fence_marker = "";
     while i < n {
-        line = raw_lines[i];
+        line: str = raw_lines[i];
         if in_fence {
             if line.startswith(fence_marker) {
                 in_fence = False;
@@ -200,8 +104,8 @@ impl project_markdown(source: str, width: int = 80) -> list[ProjLine] {
         fence = _FENCE_RE.match(line);
         if fence {
             in_fence = True;
-            opener = str(fence.group(1));
-            fence_marker = opener[0] * len(opener);
+            marker: str = fence.group(1);
+            fence_marker = marker[0] * len(marker);
             i += 1;
             continue;
         }
@@ -213,11 +117,9 @@ impl project_markdown(source: str, width: int = 80) -> list[ProjLine] {
         }
         heading = _HEADING_RE.match(line);
         if heading {
-            body = str(heading.group(2));
-            for row in wrap_inline(body, max(1, width)) {
-                lines_out.append(
-                    ProjLine(spans=[_span("".join([p.text for p in row]), "heading")])
-                );
+            body: str = heading.group(2);
+            for wrapped in wrap_text(body, max(1, width)) {
+                lines_out.append(_line_plain(wrapped, "heading"));
             }
             i += 1;
             continue;
@@ -229,9 +131,8 @@ impl project_markdown(source: str, width: int = 80) -> list[ProjLine] {
             }
             prefix = "│ ";
             room = max(1, width - display_width(prefix));
-            for row in wrap_inline(body or " ", room) {
-                spans = [_span(prefix, "blockquote")] + row;
-
+            for wrapped in wrap_text(body or " ", room) {
+                spans = [_span(prefix, "blockquote")] + project_inline_spans(wrapped);
                 for s in spans[1:] {
                     if s.style_id == "default" {
                         s.style_id = "blockquote";
@@ -245,16 +146,16 @@ impl project_markdown(source: str, width: int = 80) -> list[ProjLine] {
         }
         ul = _UL_RE.match(line);
         if ul {
-            body = str(ul.group(3));
+            body: str = ul.group(3);
             marker = "• ";
             room = max(1, width - display_width(marker));
             first = True;
-            for row in wrap_inline(body or " ", room) {
+            for wrapped in wrap_text(body or " ", room) {
                 if first {
-                    spans = [_span(marker, "list_marker")] + row;
+                    spans = [_span(marker, "list_marker")] + project_inline_spans(wrapped);
                     first = False;
                 } else {
-                    spans = [_span("  ", "default")] + row;
+                    spans = [_span("  ", "default")] + project_inline_spans(wrapped);
                 }
                 lines_out.append(ProjLine(spans=spans));
             }
@@ -263,17 +164,18 @@ impl project_markdown(source: str, width: int = 80) -> list[ProjLine] {
         }
         ol = _OL_RE.match(line);
         if ol {
-            body = str(ol.group(3));
-            marker = str(ol.group(2)) + ". ";
+            body: str = ol.group(3);
+            number_text: str = ol.group(2);
+            marker: str = number_text + ". ";
             room = max(1, width - display_width(marker));
             first = True;
-            for row in wrap_inline(body or " ", room) {
+            for wrapped in wrap_text(body or " ", room) {
                 if first {
-                    spans = [_span(marker, "list_marker")] + row;
+                    spans = [_span(marker, "list_marker")] + project_inline_spans(wrapped);
                     first = False;
                 } else {
                     pad = " " * display_width(marker);
-                    spans = [_span(pad, "default")] + row;
+                    spans = [_span(pad, "default")] + project_inline_spans(wrapped);
                 }
                 lines_out.append(ProjLine(spans=spans));
             }
@@ -285,8 +187,8 @@ impl project_markdown(source: str, width: int = 80) -> list[ProjLine] {
             i += 1;
             continue;
         }
-        for row in wrap_inline(line, max(1, width)) {
-            lines_out.append(ProjLine(spans=row));
+        for wrapped in wrap_text(line, max(1, width)) {
+            lines_out.append(_line_inline(wrapped));
         }
         i += 1;
     }
@@ -295,7 +197,6 @@ impl project_markdown(source: str, width: int = 80) -> list[ProjLine] {
     }
     return lines_out;
 }
-
 
 impl proj_lines_to_span_dicts(lines: list[ProjLine]) -> list[dict[str, any]] {
     out: list[dict[str, any]] = [];
@@ -312,7 +213,6 @@ impl proj_lines_to_span_dicts(lines: list[ProjLine]) -> list[dict[str, any]] {
     }
     return out;
 }
-
 
 impl looks_like_markdown(text: str) -> bool {
     if not text {
@@ -337,13 +237,4 @@ impl looks_like_markdown(text: str) -> bool {
         }
     }
     return False;
-}
-
-
-impl _spans_width(spans: list[ProjSpan]) -> int {
-    total = 0;
-    for p in spans {
-        total += display_width(p.text);
-    }
-    return total;
 }

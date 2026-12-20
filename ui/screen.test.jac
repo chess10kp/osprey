@@ -1,3 +1,10 @@
+import from ui.model { MainScreen, UiContainer, node_id, ordered_child_keys }
+
+import from ui.layout_types { SizeMode, create_layout_state }
+import from ui.runtime { create_session, dispose_session, get_focus_node, set_focus }
+
+import from ui.markup { default_shell_registry, lower_markup }
+
 test "build_main_shell mounts header transcript status prompt once" {
     handle = create_session();
     session = handle.session;
@@ -14,7 +21,6 @@ test "build_main_shell mounts header transcript status prompt once" {
     assert ids.prompt_id == node_id(shell.prompt);
 }
 
-
 test "typing does not replace shell node ids" {
     handle = create_session();
     session = handle.session;
@@ -29,7 +35,6 @@ test "typing does not replace shell node ids" {
     assert shell.prompt.draft == "hello\nworld" or ("hello" in shell.prompt.draft);
 }
 
-
 test "submit clears draft and yields SendPrompt effect" {
     handle = create_session();
     session = handle.session;
@@ -39,7 +44,6 @@ test "submit clears draft and yields SendPrompt effect" {
     assert len(effects) >= 1;
     assert shell.prompt.draft == "";
 }
-
 
 test "cancel restores or aborts without replacing nodes" {
     handle = create_session();
@@ -51,7 +55,6 @@ test "cancel restores or aborts without replacing nodes" {
     after = shell_ids(shell);
     assert after.prompt_id == before.prompt_id;
 }
-
 
 test "approval overlay round-trip restores prompt focus and ids" {
     handle = create_session();
@@ -71,7 +74,6 @@ test "approval overlay round-trip restores prompt focus and ids" {
     assert closed.restored_focus_id == node_id(shell.prompt);
 }
 
-
 test "resize keeps shell node ids stable" {
     handle = create_session();
     session = handle.session;
@@ -87,13 +89,12 @@ test "resize keeps shell node ids stable" {
     assert after.prompt_id == before.prompt_id;
 }
 
-
 test "second build_main_shell reuses or refuses duplicate topology" {
     handle = create_session();
     session = handle.session;
     first = build_main_shell(session);
     failed = False;
-    second = None;
+    second: any = None;
     try {
         second = build_main_shell(session);
     } except ValueError {
@@ -105,7 +106,6 @@ test "second build_main_shell reuses or refuses duplicate topology" {
     }
 }
 
-
 test "configure_main_shell_layout installs legacy-parity specs" {
     handle = create_session();
     session = handle.session;
@@ -113,7 +113,6 @@ test "configure_main_shell_layout installs legacy-parity specs" {
     state = create_layout_state(80, 24);
     failures = configure_main_shell_layout(state, shell);
     assert failures == [];
-
     sid = node_id(shell.screen);
     tid = node_id(shell.transcript);
     hid = node_id(shell.header);
@@ -132,4 +131,29 @@ test "configure_main_shell_layout installs legacy-parity specs" {
     assert state.specs[pid].height.preferred == 2.0;
 
     dispose_session(session);
+}
+
+test "lowered shell matches build_main_shell child keys" {
+    source = """
+    <MainScreen key="main">
+      <Header key="header" title="Jackal" />
+      <TranscriptView key="transcript" />
+      <Status key="status" />
+      <Prompt key="prompt" />
+    </MainScreen>
+    """;
+    lowered = lower_markup(source, default_shell_registry());
+    assert lowered.errors == [];
+    assert lowered.graph_root is not None;
+    lowered_screen = lowered.graph_root;
+    assert isinstance(lowered_screen, MainScreen);
+    handle = create_session();
+    session = handle.session;
+    try {
+        shell = build_main_shell(session);
+        assert ordered_child_keys(lowered_screen as UiContainer)
+            == ordered_child_keys(shell.screen);
+    } finally {
+        dispose_session(session);
+    }
 }

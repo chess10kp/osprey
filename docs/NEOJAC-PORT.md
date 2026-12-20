@@ -1,3 +1,13 @@
+# Osprey on NeoJac
+
+Osprey's framework (`ui/`, `constraints/`, `cordis/`, `core/`) is now the copy jackal developed and ran natively under NeoJac,
+moved here so jackal can depend on Osprey as a package. Seven jackal-only modules stayed in jackal (the demo shells,
+`keybinding_probe`, `n1_acceptance`), because they import jackal's agent and TUI code. `archwire.jac` places the 56 modules
+in 8 layers by dependency depth, and `neojac test` runs all 33 suites (320 tests) from the plain archwire.
+
+The notes below are from the earlier, separate port and its benchmark. Its layout cache and solver tuning are not in
+this tree.
+
 # Osprey on NeoJac (0.6.16): port, layout cache and benchmark
 
 A port of Osprey to NeoJac 0.6.16. It builds natively (`neojac build`) and `neojac check` is clean.

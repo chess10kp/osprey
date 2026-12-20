@@ -2,35 +2,30 @@ impl OverlayBounds.is_empty -> bool {
     return self.width <= 0 or self.height <= 0;
 }
 
-
 impl _layer_z(screen: Screen, overlay: Overlay) -> int {
-    for layer_edge in [edge screen->:Layer:->overlay] {
+    for layer_edge in [edge screen ->:Layer:-> overlay] {
         return layer_edge.z_index;
     }
     return 0;
 }
 
-
 impl _ranked_overlay_asc(pair: RankedOverlay) -> int {
     return pair.z_index;
 }
-
 
 impl _ranked_overlay_desc(pair: RankedOverlay) -> int {
     return -pair.z_index;
 }
 
-
 impl _layer_pairs(screen: Screen) -> list[RankedOverlay] {
     pairs: list[RankedOverlay] = [];
-    for candidate in [screen->:Layer:->] {
-        pairs.append(
-            RankedOverlay(z_index=_layer_z(screen, candidate), overlay=candidate,)
-        );
+    for candidate in [screen ->:Layer:->] {
+        if isinstance(candidate, Overlay) {
+            pairs.append(RankedOverlay(z_index=_layer_z(screen, candidate), overlay=candidate));
+        }
     }
     return pairs;
 }
-
 
 impl layers_paint_order(screen: Screen) -> list[Overlay] {
     pairs = _layer_pairs(screen);
@@ -38,13 +33,11 @@ impl layers_paint_order(screen: Screen) -> list[Overlay] {
     return [p.overlay for p in pairs];
 }
 
-
 impl layers_input_order(screen: Screen) -> list[Overlay] {
     pairs = _layer_pairs(screen);
     pairs.sort(key=_ranked_overlay_desc);
     return [p.overlay for p in pairs];
 }
-
 
 impl _collect_focusable(n: UiNode) -> list[UiNode] {
     out: list[UiNode] = [];
@@ -63,7 +56,6 @@ impl _collect_focusable(n: UiNode) -> list[UiNode] {
     return out;
 }
 
-
 impl _collect_subtree_ids(n: UiNode) -> list[str] {
     ids: list[str] = [node_id(n)];
     if isinstance(n, UiContainer) {
@@ -75,7 +67,6 @@ impl _collect_subtree_ids(n: UiNode) -> list[str] {
     }
     return ids;
 }
-
 
 impl focus_order(session: UiSession, screen: Screen) -> list[UiNode] {
     _ = session;
@@ -98,7 +89,7 @@ impl focus_order(session: UiSession, screen: Screen) -> list[UiNode] {
             }
             ordered.append(current);
             visited.add(cid);
-            nxts = [current->:FocusNext:->];
+            nxts = [current ->:FocusNext:->];
             if not nxts {
                 break;
             }
@@ -108,8 +99,7 @@ impl focus_order(session: UiSession, screen: Screen) -> list[UiNode] {
     return ordered;
 }
 
-
-impl advance_focus(session: UiSession, direction: str = "next",) -> UiNode | None {
+impl advance_focus(session: UiSession, direction: str = "next") -> UiNode | None {
     screen = session.current_screen;
     if screen is None {
         return None;
@@ -144,7 +134,6 @@ impl advance_focus(session: UiSession, direction: str = "next",) -> UiNode | Non
     return target;
 }
 
-
 impl open_modal_overlay(
     session: UiSession,
     screen: Screen,
@@ -154,11 +143,11 @@ impl open_modal_overlay(
 ) -> OverlayOpenResult {
     saved = session.focus_id;
     existing = False;
-    for _cand in [screen->:Layer:->overlay] {
+    for _cand in [screen ->:Layer:-> overlay] {
         existing = True;
     }
     if existing {
-        for layer_edge in [edge screen->:Layer:->overlay] {
+        for layer_edge in [edge screen ->:Layer:-> overlay] {
             layer_edge.z_index = z_index;
             layer_edge.modal = True;
         }
@@ -176,14 +165,11 @@ impl open_modal_overlay(
     track_node(session, target);
     set_focus(session, target);
     return OverlayOpenResult(
-        overlay_id=node_id(overlay),
-        saved_focus_id=saved,
-        initial_focus_id=node_id(target),
+        overlay_id=node_id(overlay), saved_focus_id=saved, initial_focus_id=node_id(target)
     );
 }
 
-
-impl close_overlay(session: UiSession, overlay: Overlay,) -> OverlayCloseResult {
+impl close_overlay(session: UiSession, overlay: Overlay) -> OverlayCloseResult {
     overlay_id = node_id(overlay);
     damage = OverlayBounds(x=0, y=0, width=0, height=0);
     layout_entry = session.renderer.layout.get(overlay_id);
@@ -207,8 +193,8 @@ impl close_overlay(session: UiSession, overlay: Overlay,) -> OverlayCloseResult 
         session.focus_id = "";
     }
 
-    for parent in list([overlay<-:Layer:<-]) {
-        for e in [edge parent->:Layer:->overlay] {
+    for parent in list([overlay <-:Layer:<-]) {
+        for e in [edge parent ->:Layer:-> overlay] {
             del e;
         }
     }
@@ -223,7 +209,5 @@ impl close_overlay(session: UiSession, overlay: Overlay,) -> OverlayCloseResult 
         }
     }
     session.graph_revision += 1;
-    return OverlayCloseResult(
-        restored_focus_id=restored, damage=damage, overlay_id=overlay_id,
-    );
+    return OverlayCloseResult(restored_focus_id=restored, damage=damage, overlay_id=overlay_id);
 }

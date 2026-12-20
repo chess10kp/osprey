@@ -1,9 +1,12 @@
 impl _floor(value: float) -> int {
-    if value >= 4.0e18 {
-        return 4000000000000000000;
+    if value != value {
+        return 0;
     }
-    if value <= -4.0e18 {
-        return -4000000000000000000;
+    if value >= _INT_CLAMP {
+        return int(_INT_CLAMP);
+    }
+    if value <= -_INT_CLAMP {
+        return -int(_INT_CLAMP);
     }
     t = int(value);
     if value >= 0.0 or float(t) == value {
@@ -12,13 +15,11 @@ impl _floor(value: float) -> int {
     return t - 1;
 }
 
-
 impl _ceil(value: float) -> int {
     neg = -value;
     f = _floor(neg);
     return -f;
 }
-
 
 impl snap_edge(value: float) -> int {
     fl = _floor(value);
@@ -35,7 +36,6 @@ impl snap_edge(value: float) -> int {
     return fl;
 }
 
-
 impl snap_edge_group(values: list[float]) -> list[int] {
     rep = snap_edge(values[0]);
     out: list[int] = [];
@@ -45,11 +45,9 @@ impl snap_edge_group(values: list[float]) -> list[int] {
     return out;
 }
 
-
 impl _quant_fail(message: str, index: int) -> QuantizeResult {
     return QuantizeResult(ok=False, message=message, index=index);
 }
-
 
 impl _bounds_ok_shape(req: PartitionRequest) -> bool {
     n = len(req.targets);
@@ -64,7 +62,6 @@ impl _bounds_ok_shape(req: PartitionRequest) -> bool {
     }
     return True;
 }
-
 
 impl quantize_partition(req: PartitionRequest) -> QuantizeResult {
     if not _bounds_ok_shape(req) or req.span < 0 {
@@ -115,7 +112,6 @@ impl quantize_partition(req: PartitionRequest) -> QuantizeResult {
             leftover -= floors[i];
         }
     }
-
     if leftover < 0 {
         recoverable = True;
         for i in range(n) {
@@ -141,7 +137,6 @@ impl quantize_partition(req: PartitionRequest) -> QuantizeResult {
         sizes[flexible[len(flexible) - 1]] += leftover;
         leftover = 0;
     }
-
     while leftover > 0 and len(flexible) {
         best = -1;
         for i in flexible {
@@ -158,12 +153,8 @@ impl quantize_partition(req: PartitionRequest) -> QuantizeResult {
     return res;
 }
 
-
 impl _apply_bounds(
-    req: PartitionRequest,
-    sizes: list[int],
-    flexible: list[int],
-    remainders: list[float],
+    req: PartitionRequest, sizes: list[int], flexible: list[int], remainders: list[float]
 ) -> QuantizeResult {
     if len(req.minimums) == 0 and len(req.maximums) == 0 {
         if sum(sizes) != req.span {
@@ -196,7 +187,6 @@ impl _apply_bounds(
         imin.append(lo);
         imax.append(hi);
     }
-
     for _round in range(8) {
         delta = 0;
         clamped: list[int] = [];
@@ -214,7 +204,6 @@ impl _apply_bounds(
         if delta == 0 {
             break;
         }
-
         movable: list[int] = [];
         for i in flexible {
             is_clamped = False;

@@ -1,3 +1,17 @@
+import from ui.model { MainScreen, Prompt, TranscriptView, node_id }
+
+import from ui.runtime {
+    append_child_session,
+    create_session,
+    set_current_screen,
+    set_focus,
+    record_invalidation,
+}
+
+import from ui.bindings { subscribe }
+
+import from ui.events { InsertText }
+
 test "dump_graph is deterministic for the same topology" {
     handle = create_session();
     session = handle.session;
@@ -15,8 +29,7 @@ test "dump_graph is deterministic for the same topology" {
     assert "prompt" in a;
 }
 
-
-test "dump_session_bindings lists source target and event type" {
+test "dump_bindings lists source target and event type" {
     handle = create_session();
     session = handle.session;
     ui_root = session.ui_root;
@@ -25,15 +38,12 @@ test "dump_session_bindings lists source target and event type" {
     transcript = TranscriptView(key="transcript");
     append_child_session(session, ui_root, screen);
     append_child_session(session, screen, transcript);
-    subscribe(
-        session.bindings, "session.events", node_id(transcript), "TranscriptChanged"
-    );
-    text = dump_session_bindings(session);
+    subscribe(session.bindings, "session.events", node_id(transcript), "TranscriptChanged");
+    text = dump_bindings(session);
     assert "session.events" in text;
     assert (node_id(transcript) in text) or ("transcript" in text);
     assert "TranscriptChanged" in text;
 }
-
 
 test "dump_event_path includes target and ancestors" {
     handle = create_session();
@@ -51,7 +61,6 @@ test "dump_event_path includes target and ancestors" {
     assert ("main" in path) or (node_id(screen) in path);
 }
 
-
 test "explain_invalidation links origin layout root and damage reason" {
     handle = create_session();
     session = handle.session;
@@ -67,7 +76,6 @@ test "explain_invalidation links origin layout root and damage reason" {
     assert expl.layout_root_id == node_id(screen) or expl.layout_root_id != "";
     assert expl.origin != "" or expl.damage_reason != "";
 }
-
 
 test "dump_layout dump_damage dump_lifetimes return non-empty text" {
     handle = create_session();
@@ -89,7 +97,6 @@ test "dump_layout dump_damage dump_lifetimes return non-empty text" {
     assert (node_id(prompt) in life_txt) or ("prompt" in life_txt);
 }
 
-
 test "validate_invariants returns empty for a healthy session" {
     handle = create_session();
     session = handle.session;
@@ -104,7 +111,6 @@ test "validate_invariants returns empty for a healthy session" {
     findings = validate_invariants(session);
     assert findings == [];
 }
-
 
 test "validate_invariants flags invalid focus" {
     handle = create_session();
