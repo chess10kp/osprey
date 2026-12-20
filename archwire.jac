@@ -21,24 +21,28 @@ graph layers {
     layer assembly { ui.layout_compile_flow | ui.layout_compile_overlays | ui.layout_compile_relations | ui.screen | ui.demo_live_shell_model | ui.layout_compile | ui.demo_live_shell_messages | ui.layout | ui.renderer_damage; }
 
     """Top-level renderer, live demo shell rendering and runtime, acceptance gates, and demo entry point."""
-    layer application { ui.renderer | ui.demo_live_shell_render | ui.gates | ui.demo_live_shell | ui.demo_entry | counter; }
+    layer application { ui.renderer | ui.demo_live_shell_render | ui.gates | ui.demo_live_shell | ui.demo_entry | kit; }
+    """The example apps and the gallery entry that launches them."""
+    layer examples { counter | todo | stopwatch | bars | gallery; }
 }
 
 graph import {
     """Primitives may feed foundations, engine, dispatch, components, assembly, application."""
     edge From_primitives: primitives --> foundations | engine | dispatch | components | assembly | application;
     """Terminal may feed foundations, engine, dispatch, components, assembly, application."""
-    edge From_terminal: terminal --> foundations | engine | dispatch | components | assembly | application;
+    edge From_terminal: terminal --> foundations | engine | dispatch | components | assembly | application | examples;
     """Foundations may feed engine, dispatch, components, assembly, application."""
-    edge From_foundations: foundations --> engine | dispatch | components | assembly | application;
+    edge From_foundations: foundations --> engine | dispatch | components | assembly | application | examples;
     """Engine may feed dispatch, components, assembly, application."""
-    edge From_engine: engine --> dispatch | components | assembly | application;
+    edge From_engine: engine --> dispatch | components | assembly | application | examples;
     """Dispatch may feed components, assembly, application."""
     edge From_dispatch: dispatch --> components | assembly | application;
     """Components may feed assembly, application."""
     edge From_components: components --> assembly | application;
     """Assembly may feed application."""
-    edge From_assembly: assembly --> application;
+    edge From_assembly: assembly --> application | examples;
+    """Application may feed examples, launcher."""
+    edge From_application: application --> examples;
 
     constraints.algebra ++> constraints.layout_relations { Constraint, Expression, Relation, StrengthTier, Term, Variable, normalize_expression }
     constraints.algebra ++> constraints.solver { Constraint, Expression, LexWeight, Relation, StrengthTier, Term, Variable, constraint_key, constraint_key_normalized, is_finite, lex_compare, lex_is_negative, lex_is_zero, lex_neg, lex_scale, lex_zero, near_zero, normalize_expression, strength_weight, term }
@@ -78,6 +82,20 @@ graph import {
     ui.events ++> ui.gates { InsertText, dispatch_event }
     ui.events ++> ui.inspect { UiEvent, containment_path, resolve_target }
     ui.events ++> ui.screen { Cancel, Effect, InsertText, SendPrompt, Submit, dispatch_event }
+    counter ++> gallery { run_counter }
+    todo ++> gallery { run_todo }
+    stopwatch ++> gallery { run_stopwatch }
+    bars ++> gallery { run_bars }
+    ui.input ++> kit { InputNormalizer, coalesce_events }
+    ui.input_events ++> kit { KeyEvent, TextEvent }
+    ui.layout_types ++> kit { fill_axis, fixed_axis, grow_axis }
+    ui.layout_types_core ++> kit { LayoutSpec }
+    ui.renderer ++> kit { create_renderer, mark_layout_dirty, mark_semantic_dirty, render_frame, set_node_content, set_node_contract }
+    ui.renderer_types ++> kit { Renderer }
+    ui.runtime_core ++> kit { UiSession, create_session, dispose_session }
+    ui.screen ++> kit { ShellScreen, build_main_shell }
+    ui.terminal ++> kit { ProcessTerminal, read_terminal_size }
+    kit ++> todo | stopwatch | bars { close_app, open_app, read_keys, show }
     ui.input ++> counter { InputNormalizer, coalesce_events }
     ui.input ++> ui.demo_live_shell { InputNormalizer, coalesce_events }
     ui.input ++> ui.demo_live_shell_model { InputNormalizer }
@@ -217,6 +235,6 @@ graph import {
 }
 
 graph spaces {
-    space bench: native { entry counter; constraints.algebra | constraints.results | constraints.solver | constraints.solver_types | ui.bindings | ui.cells | ui.editor | ui.events | ui.input | ui.input_events | ui.input_sequences | ui.layout | ui.layout_compile | ui.layout_compile_emit | ui.layout_compile_flow | ui.layout_compile_model | ui.layout_compile_overlays | ui.layout_compile_relations | ui.layout_compile_scope | ui.layout_measure | ui.layout_quantize | ui.layout_scope | ui.layout_types | ui.layout_types_core | ui.model | ui.mutation | ui.renderer | ui.renderer_damage | ui.renderer_paint | ui.renderer_types | ui.runtime | ui.runtime_core | ui.screen | ui.terminal | ui.width; }
-    app counter { run bench; }
+    space bench: native { entry gallery; kit | counter | todo | stopwatch | bars | constraints.algebra | constraints.results | constraints.solver | constraints.solver_types | ui.bindings | ui.cells | ui.editor | ui.events | ui.input | ui.input_events | ui.input_sequences | ui.layout | ui.layout_compile | ui.layout_compile_emit | ui.layout_compile_flow | ui.layout_compile_model | ui.layout_compile_overlays | ui.layout_compile_relations | ui.layout_compile_scope | ui.layout_measure | ui.layout_quantize | ui.layout_scope | ui.layout_types | ui.layout_types_core | ui.model | ui.mutation | ui.renderer | ui.renderer_damage | ui.renderer_paint | ui.renderer_types | ui.runtime | ui.runtime_core | ui.screen | ui.terminal | ui.width; }
+    app gallery { run bench; }
 }

@@ -17,7 +17,7 @@ editor and transcript stack.
 | `constraints/` | The constraint layout solver |
 | `cordis/` | Composition core: revertible effects and reactive coeffects |
 | `core/` | Edit and diff kernel |
-| `counter.jac`, `impl/` | The counter benchmark app |
+| `gallery.jac`, `counter.jac`, `todo.jac`, `stopwatch.jac`, `bars.jac`, `kit.jac`, `impl/` | The example apps, their shared shell (`kit`) and the launcher |
 | `bench/` | Benchmark harness (paths are hard-coded to the VM it was run on) |
 
 ## Building
@@ -26,7 +26,8 @@ Osprey is written for [NeoJac](https://github.com/jaseci-labs) 0.6.x. The counte
 smallest app:
 
 ```bash
-neojac build          # builds the `counter` app (dist/counter-linux-x86_64)
+neojac build          # builds dist/gallery-linux-x86_64
+./dist/gallery-linux-x86_64 todo   # or: counter, stopwatch, bars
 neojac check ui/demo_entry.jac
 ```
 
