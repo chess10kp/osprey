@@ -39,7 +39,7 @@ cd examples && neojac build           # dist/gallery-linux-x86_64
 ./dist/gallery-linux-x86_64 todo      # or: counter, stopwatch, bars
 ```
 
-Tests run with `neojac test` at the repo root using `archwire.with-tests.jac.txt` as the archwire (copy it over `archwire.jac`); the test-only wires don't build as an app. See [docs/NEOJAC-PORT.md](docs/NEOJAC-PORT.md) for the port notes, benchmark numbers and known gaps.
+Tests run with `neojac test` at the repo root. See [docs/NEOJAC-PORT.md](docs/NEOJAC-PORT.md) for the port notes, benchmark numbers and known gaps.
 
 ## Acknowledgements
 
