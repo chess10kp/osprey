@@ -18,22 +18,28 @@ editor and transcript stack.
 | `cordis/` | Composition core: revertible effects and reactive coeffects |
 | `core/` | Edit and diff kernel |
 | `gallery.jac`, `counter.jac`, `todo.jac`, `stopwatch.jac`, `bars.jac`, `kit.jac`, `impl/` | The example apps, their shared shell (`kit`) and the launcher |
-| `bench/` | Benchmark harness (paths are hard-coded to the VM it was run on) |
 
-## Building
+## Using Osprey
 
-Osprey is written for [NeoJac](https://github.com/jaseci-labs) 0.6.x. The counter benchmark is the
-smallest app:
+Osprey is a NeoJac library (`kind = "library"`). Declare it in your project's `jac.toml` and import its modules by name:
 
-```bash
-neojac build          # builds dist/gallery-linux-x86_64
-./dist/gallery-linux-x86_64 todo   # or: counter, stopwatch, bars
-neojac check ui/demo_entry.jac
+```toml
+[packages]
+osprey = { git = "git@github.com:chess10kp/osprey.git", rev = "main" }
 ```
 
-Tests run with `neojac test` using `archwire.with-tests.jac.txt` as the archwire (copy it over
-`archwire.jac`); the test-only wires crash the native build, so builds use the plain archwire.
-See [docs/NEOJAC-PORT.md](docs/NEOJAC-PORT.md) for the port notes, benchmark numbers and known gaps.
+```jac
+import from osprey.ui.terminal { ProcessTerminal }
+```
+
+A library can't declare apps, so the example apps live in [`examples/`](examples/), a project of their own:
+
+```bash
+cd examples && neojac build           # dist/gallery-linux-x86_64
+./dist/gallery-linux-x86_64 todo      # or: counter, stopwatch, bars
+```
+
+Tests run with `neojac test` at the repo root using `archwire.with-tests.jac.txt` as the archwire (copy it over `archwire.jac`); the test-only wires don't build as an app. See [docs/NEOJAC-PORT.md](docs/NEOJAC-PORT.md) for the port notes, benchmark numbers and known gaps.
 
 ## Acknowledgements
 

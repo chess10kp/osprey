@@ -1,0 +1,6 @@
+[project]
+name = "osprey-examples"
+exclude = ["bench", "bench/*"]
+
+[packages]
+osprey = { path = ".." }

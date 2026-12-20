@@ -4,7 +4,7 @@ NODE='node'
 BASE='/data/home/ospbench'
 SPECS={
  'neojac-tui-counter':{'cmd':['/data/home/ospbench/ntui/counter'],'cwd':'/data/home/ospbench/ntui','fps':None,'artifact':'/data/home/ospbench/ntui/counter'},
- 'osprey-counter':{'cmd':['/data/home/ospbench/osprey/dist/gallery-linux-x86_64','counter'],'cwd':ROOT,'fps':None,'artifact':'/data/home/ospbench/osprey/dist'},
+ 'osprey-counter':{'cmd':['/data/home/ospbench/osprey/examples/dist/gallery-linux-x86_64','counter'],'cwd':ROOT,'fps':None,'artifact':'/data/home/ospbench/osprey/dist'},
 }
 BEGIN=b'\x1b[?2026h'; END=b'\x1b[?2026l'
 def rss(pid):

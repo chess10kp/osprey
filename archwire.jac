@@ -21,28 +21,24 @@ graph layers {
     layer assembly { ui.layout_compile_flow | ui.layout_compile_overlays | ui.layout_compile_relations | ui.screen | ui.demo_live_shell_model | ui.layout_compile | ui.demo_live_shell_messages | ui.layout | ui.renderer_damage; }
 
     """Top-level renderer, live demo shell rendering and runtime, acceptance gates, and demo entry point."""
-    layer application { ui.renderer | ui.demo_live_shell_render | ui.gates | ui.demo_live_shell | ui.demo_entry | kit; }
-    """The example apps and the gallery entry that launches them."""
-    layer examples { counter | todo | stopwatch | bars | gallery; }
+    layer application { ui.renderer | ui.demo_live_shell_render | ui.gates | ui.demo_live_shell | ui.demo_entry; }
 }
 
 graph import {
     """Primitives may feed foundations, engine, dispatch, components, assembly, application."""
     edge From_primitives: primitives --> foundations | engine | dispatch | components | assembly | application;
     """Terminal may feed foundations, engine, dispatch, components, assembly, application."""
-    edge From_terminal: terminal --> foundations | engine | dispatch | components | assembly | application | examples;
+    edge From_terminal: terminal --> foundations | engine | dispatch | components | assembly | application;
     """Foundations may feed engine, dispatch, components, assembly, application."""
-    edge From_foundations: foundations --> engine | dispatch | components | assembly | application | examples;
+    edge From_foundations: foundations --> engine | dispatch | components | assembly | application;
     """Engine may feed dispatch, components, assembly, application."""
-    edge From_engine: engine --> dispatch | components | assembly | application | examples;
+    edge From_engine: engine --> dispatch | components | assembly | application;
     """Dispatch may feed components, assembly, application."""
     edge From_dispatch: dispatch --> components | assembly | application;
     """Components may feed assembly, application."""
     edge From_components: components --> assembly | application;
     """Assembly may feed application."""
-    edge From_assembly: assembly --> application | examples;
-    """Application may feed examples, launcher."""
-    edge From_application: application --> examples;
+    edge From_assembly: assembly --> application;
 
     constraints.algebra ++> constraints.layout_relations { Constraint, Expression, Relation, StrengthTier, Term, Variable, normalize_expression }
     constraints.algebra ++> constraints.solver { Constraint, Expression, LexWeight, Relation, StrengthTier, Term, Variable, constraint_key, constraint_key_normalized, is_finite, lex_compare, lex_is_negative, lex_is_zero, lex_neg, lex_scale, lex_zero, near_zero, normalize_expression, strength_weight, term }
@@ -82,25 +78,9 @@ graph import {
     ui.events ++> ui.gates { InsertText, dispatch_event }
     ui.events ++> ui.inspect { UiEvent, containment_path, resolve_target }
     ui.events ++> ui.screen { Cancel, Effect, InsertText, SendPrompt, Submit, dispatch_event }
-    counter ++> gallery { run_counter }
-    todo ++> gallery { run_todo }
-    stopwatch ++> gallery { run_stopwatch }
-    bars ++> gallery { run_bars }
-    ui.input ++> kit { InputNormalizer, coalesce_events }
-    ui.input_events ++> kit { KeyEvent, TextEvent }
-    ui.layout_types ++> kit { fill_axis, fixed_axis, grow_axis }
-    ui.layout_types_core ++> kit { LayoutSpec }
-    ui.renderer ++> kit { create_renderer, mark_layout_dirty, mark_semantic_dirty, render_frame, set_node_content, set_node_contract }
-    ui.renderer_types ++> kit { Renderer }
-    ui.runtime_core ++> kit { UiSession, create_session, dispose_session }
-    ui.screen ++> kit { ShellScreen, build_main_shell }
-    ui.terminal ++> kit { ProcessTerminal, read_terminal_size }
-    kit ++> todo | stopwatch | bars { close_app, open_app, read_keys, show }
-    ui.input ++> counter { InputNormalizer, coalesce_events }
     ui.input ++> ui.demo_live_shell { InputNormalizer, coalesce_events }
     ui.input ++> ui.demo_live_shell_model { InputNormalizer }
     ui.input ++> ui.host { InputNormalizer, coalesce_events }
-    ui.input_events ++> counter { KeyEvent, TextEvent }
     ui.input_events ++> ui.demo_live_shell { HostEvent, KeyEvent, PasteEvent, TextEvent }
     ui.input_events ++> ui.host { EofEvent, HostEvent, InterruptEvent, KeyEvent }
     ui.input_events ++> ui.input { BRACKETED_PASTE_END, BRACKETED_PASTE_START, ESC, HostEvent, KeyEvent, MouseEvent, PasteEvent, ResizeEvent, StreamChunkEvent }
@@ -129,13 +109,11 @@ graph import {
     ui.layout_measure ++> ui.layout_types { invalidate_measurement_cache }
     ui.layout_quantize ++> ui.layout { PartitionRequest, quantize_partition, snap_edge }
     ui.layout_scope ++> ui.layout { _ScopedNode, _collect_scope }
-    ui.layout_types ++> counter { fill_axis, fixed_axis, grow_axis }
     ui.layout_types ++> ui.demo_live_shell_render { fill_axis, fixed_axis, grow_axis }
     ui.layout_types ++> ui.layout { _copy_rect }
     include ui.layout_types ++> ui.layout { add_relation, clear_node, create_layout_state, frame_entry_of, rect_of, remove_relation, set_content, set_scroll_offset, set_spec, validate_spec }
     ui.layout_types ++> ui.renderer { clear_node, create_layout_state, frame_entry_of, set_content, set_spec }
     ui.layout_types ++> ui.screen { fixed_axis, set_spec }
-    ui.layout_types_core ++> counter { LayoutSpec }
     ui.layout_types_core ++> ui.cells { Rect }
     ui.layout_types_core ++> ui.demo_live_shell_render { LayoutSpec }
     ui.layout_types_core ++> ui.layout { Axis, FrameEntry, LayoutDiagnostic, LayoutError, LayoutFrame, LayoutResult, LayoutSeverity, LayoutState, Rect, Size, SizeMode, Viewport }
@@ -188,7 +166,6 @@ graph import {
     ui.progress_bar ++> ui.demo_live_shell { ProgressBar, SetProgress }
     ui.progress_bar ++> ui.demo_live_shell_model { ProgressBar }
     ui.progress_bar ++> ui.gates { ProgressBar, SetProgress, register_progress_markup, render_progress }
-    ui.renderer ++> counter { create_renderer, mark_layout_dirty, mark_semantic_dirty, render_frame, set_node_content, set_node_contract }
     ui.renderer ++> ui.demo_live_shell { create_renderer }
     ui.renderer ++> ui.demo_live_shell_render { mark_layout_dirty, mark_semantic_dirty, render_frame, request_cursor, set_node_content, set_node_contract }
     ui.renderer ++> ui.gates { create_renderer, render_frame, set_node_content }
@@ -201,7 +178,6 @@ graph import {
     ui.renderer_types ++> ui.renderer_paint { Renderer, _OverlayHit }
     include ui.runtime ++> ui.focus { OverlayBounds, OverlayCloseResult, OverlayOpenResult, advance_focus, close_overlay, focus_order, layers_input_order, layers_paint_order, open_modal_overlay }
     ui.runtime ++> ui.screen { OverlayBounds, OverlayCloseResult, OverlayOpenResult, close_overlay, open_modal_overlay }
-    ui.runtime_core ++> counter { create_session, dispose_session }
     ui.runtime_core ++> ui.demo_live_shell { create_session, dispose_session }
     ui.runtime_core ++> ui.demo_live_shell_model { UiSession }
     ui.runtime_core ++> ui.events { UiSession }
@@ -210,11 +186,9 @@ graph import {
     ui.runtime_core ++> ui.runtime { UiSession, get_focus_node, release_capabilities, set_focus, track_node }
     include ui.runtime_core ++> ui.runtime { append_child_session, create_session, dispose_session, register_capability, validate_session }
     ui.runtime_core ++> ui.screen { SessionEventRecord, UiSession, append_child_session, register_capability, set_current_screen, set_focus, track_node }
-    ui.screen ++> counter { build_main_shell }
     ui.screen ++> ui.demo_live_shell { build_main_shell, install_shell_contracts, shell_cancel, shell_close_approval, shell_insert_text, shell_open_approval, shell_resize, shell_submit }
     ui.screen ++> ui.demo_live_shell_model { ShellScreen }
     ui.screen ++> ui.gates { build_main_shell, configure_main_shell_layout, install_shell_contracts, shell_close_approval, shell_insert_text, shell_open_approval, shell_resize }
-    ui.terminal ++> counter { ProcessTerminal, read_terminal_size }
     ui.terminal ++> ui.demo_live_shell { ProcessTerminal, read_terminal_size }
     ui.terminal ++> ui.demo_live_shell_model { ProcessTerminal }
     ui.terminal ++> ui.host { Terminal }
@@ -232,9 +206,4 @@ graph import {
     ui.width ++> ui.layout_measure { display_width, wrap_text_joined }
     ui.width ++> ui.markdown_proj { display_width, wrap_text }
     ui.width ++> ui.transcript { wrap_words }
-}
-
-graph spaces {
-    space bench: native { entry gallery; kit | counter | todo | stopwatch | bars | constraints.algebra | constraints.results | constraints.solver | constraints.solver_types | ui.bindings | ui.cells | ui.editor | ui.events | ui.input | ui.input_events | ui.input_sequences | ui.layout | ui.layout_compile | ui.layout_compile_emit | ui.layout_compile_flow | ui.layout_compile_model | ui.layout_compile_overlays | ui.layout_compile_relations | ui.layout_compile_scope | ui.layout_measure | ui.layout_quantize | ui.layout_scope | ui.layout_types | ui.layout_types_core | ui.model | ui.mutation | ui.renderer | ui.renderer_damage | ui.renderer_paint | ui.renderer_types | ui.runtime | ui.runtime_core | ui.screen | ui.terminal | ui.width; }
-    app gallery { run bench; }
 }
