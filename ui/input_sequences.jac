@@ -1,3 +1,5 @@
+"""Parses raw terminal input escape sequences into key and mouse events, including completeness detection."""
+
 def _is_complete_csi(data: str) -> str;
 
 

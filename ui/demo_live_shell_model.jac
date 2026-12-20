@@ -1,3 +1,5 @@
+"""Defines the live demo shell's model state: session, transcript, renderer, terminal, and streaming progress."""
+
 obj LiveShell {
     has session: UiSession,
         shell: ShellScreen,

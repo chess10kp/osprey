@@ -1,3 +1,5 @@
+"""Terminal text width measurement: grapheme segmentation, ANSI stripping, truncation, and wrapping."""
+
 import from unicodedata { east_asian_width, category }
 
 

@@ -1,3 +1,5 @@
+"""The host event loop: polls terminal input, normalizes it into events, and converts them to effects."""
+
 import time;
 
 

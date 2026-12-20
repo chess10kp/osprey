@@ -1,3 +1,5 @@
+"""Acceptance gate checks that exercise session lifecycle, layout damage, invalidation benchmarks, and widgets."""
+
 import from time { perf_counter }
 
 

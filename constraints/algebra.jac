@@ -1,3 +1,5 @@
+"""Constraint algebra primitives: variables, linear expressions, strength tiers, and lexicographic weights."""
+
 glob EPSILON: float = 1e-8;
 
 
@@ -10,14 +12,14 @@ def is_finite(x: float) -> bool;
 def require_finite(x: float);
 
 
-enum Relation { LEQ = "leq", EQ = "eq", GEQ = "geq" }
+enum Relation { LEQ = "leq", EQ = "eq", GEQ = "geq", }
 
 
 enum StrengthTier {
     REQUIRED = "required",
     STRONG = "strong",
     MEDIUM = "medium",
-    WEAK = "weak"
+    WEAK = "weak",
 }
 
 
@@ -84,6 +86,9 @@ def add_expressions(a: Expression, b: Expression) -> Expression;
 
 
 def constraint_key(c: Constraint) -> str;
+
+
+def constraint_key_normalized(c: Constraint) -> str;
 
 
 def eq(expr: Expression) -> Constraint;

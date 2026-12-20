@@ -1,3 +1,5 @@
+"""Renders the live demo shell's layout, header, transcript, status, prompt, and approval views to the terminal."""
+
 glob SPINNER = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
 
 

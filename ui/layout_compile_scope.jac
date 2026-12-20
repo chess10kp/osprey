@@ -1,3 +1,5 @@
+"""Collects the overlay and in-flow nodes of a layout tree into a z-ordered scope, flagging invalid topology."""
+
 def _topology_error(message: str) -> LayoutDiagnostic;
 
 

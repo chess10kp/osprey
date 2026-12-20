@@ -36,7 +36,7 @@ impl _place_axis(
     ends: dict[str, int],
     warnings: list[LayoutDiagnostic],
     horizontal: bool,
-) -> None {
+) {
     kids = _child_ids(order, parent_id);
     if len(kids) == 0 {
         return;
@@ -190,6 +190,105 @@ impl _structural_naturals(
 }
 
 
+impl _refresh_frame(state: LayoutState, order: list[_ScopedNode]) {
+    frame = state.last_frame;
+    if frame is None {
+        return;
+    }
+    for scoped in order {
+        id_str = scoped.id_str;
+        fe = frame.entries.get(id_str);
+        if fe is None {
+            continue;
+        }
+        ent_w = state.content.get(id_str);
+        if ent_w is not None and state.refreshed.get(id_str, -1) == ent_w.content_revision {
+            continue;
+        }
+        wrapped: list[str] = [];
+        if ent_w is not None {
+            state.refreshed[id_str] = ent_w.content_revision;
+            wrapped = list(
+                wrapped_lines_at(
+                    ent_w.lines,
+                    ent_w.content_revision,
+                    ent_w.style_revision,
+                    id_str,
+                    fe.measured.width,
+                )
+            );
+        }
+        h = fe.measured.height;
+        max_off = max(0, len(wrapped) - max(1, h));
+        fe.wrapped_lines = wrapped;
+        fe.max_scroll_offset = max_off;
+        fe.scroll_offset = min(max(fe.requested_scroll_offset, 0), max_off);
+    }
+}
+
+
+impl _axis_content_sensitive(size: AxisSize) -> bool {
+    if size.mode == SizeMode.FIXED {
+        return False;
+    }
+    if size.mode == SizeMode.FILL {
+        return False;
+    }
+    if size.mode == SizeMode.GROW and size.grow_weight > 0.0 {
+        return False;
+    }
+    return True;
+}
+
+
+impl _layout_key(
+    state: LayoutState, order: list[_ScopedNode], viewport: Viewport,
+) -> str {
+    parts: list[str] = [
+        str(state.version) + ":" + str(viewport.columns) + "x" + str(viewport.rows)
+    ];
+    sens: dict[str, bool] = {};
+    for scoped in order {
+        spec = state.specs.get(scoped.id_str);
+        node_sens = spec is None;
+        if spec is not None {
+            node_sens = _axis_content_sensitive(spec.width) or _axis_content_sensitive(
+                spec.height
+            );
+        }
+        if scoped.parent_id != "" and sens.get(scoped.parent_id, True) {
+            node_sens = True;
+        }
+        sens[scoped.id_str] = node_sens;
+        piece = (
+            scoped.id_str
+            + "/"
+            + scoped.parent_id
+            + "/"
+            + str(scoped.rank)
+            + "/"
+            + str(scoped.is_overlay)
+            + "/"
+            + str(scoped.z_index)
+        );
+        ent = state.content.get(scoped.id_str);
+        if node_sens and ent is not None {
+            piece = piece + "#" + str(len(ent.lines)) + "#" + str(ent.style_revision);
+            for line in ent.lines {
+                w = display_width(line);
+                if w > viewport.columns {
+                    piece = piece + "|" + line;
+                } else {
+                    piece = piece + "|" + str(w);
+                }
+            }
+        }
+        parts.append(piece);
+    }
+    return ";".join(parts);
+}
+
+
 impl compute_layout(
     state: LayoutState, layout_root: UiNode, viewport: Viewport,
 ) -> LayoutResult {
@@ -199,6 +298,11 @@ impl compute_layout(
     }
     order = scope.order;
     root_id = node_id(layout_root);
+    key = _layout_key(state, order, viewport);
+    if state.last_frame is not None and key == state.cache_key {
+        _refresh_frame(state, order);
+        return LayoutResult(ok=True, frame=state.last_frame, diagnostics=state.cache_diags);
+    }
 
     hint_all: dict[str, int] = {};
     for scoped in order {
@@ -398,6 +502,14 @@ impl compute_layout(
     diags: list[LayoutDiagnostic] = [];
     for d in warnings {
         diags.append(d);
+    }
+    state.cache_key = key;
+    state.cache_diags = diags;
+    for scoped in order {
+        ent_r = state.content.get(scoped.id_str);
+        if ent_r is not None {
+            state.refreshed[scoped.id_str] = ent_r.content_revision;
+        }
     }
     return LayoutResult(ok=True, frame=frame, diagnostics=diags);
 }

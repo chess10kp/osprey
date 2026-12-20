@@ -1,3 +1,5 @@
+"""Result types and error codes the constraint solver returns: solve outcomes, handles, and snapshots."""
+
 enum SolveError {
     OK = "ok",
     UNSATISFIABLE = "unsatisfiable",
@@ -9,7 +11,7 @@ enum SolveError {
     REQUIRED_EDIT_VARIABLE = "required_edit_variable",
     NON_FINITE_VALUE = "non_finite_value",
     INVALID_EXPRESSION = "invalid_expression",
-    INTERNAL_INVARIANT = "internal_invariant"
+    INTERNAL_INVARIANT = "internal_invariant",
 }
 
 

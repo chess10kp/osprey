@@ -1,17 +1,3 @@
-import from jaclang.osprey.constraints.algebra { StrengthTier, }
-
-import from jaclang.osprey.ui.model {
-    ApprovalOverlay,
-    Child,
-    Header,
-    Layer,
-    MainScreen,
-    Prompt,
-    Status,
-    TranscriptView
-}
-
-
 def _fixed(n: float) -> AxisSize;
 
 

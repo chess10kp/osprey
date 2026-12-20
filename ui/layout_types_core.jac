@@ -1,3 +1,5 @@
+"""Core layout data types: geometry rects, sizing specs, relations, diagnostics, and layout frame results."""
+
 obj Rect {
     has x: int = 0,
         y: int = 0,
@@ -22,22 +24,22 @@ obj Size {
 def rect_union(a: Rect, b: Rect) -> Rect;
 
 
-enum Axis { HORIZONTAL = "horizontal", VERTICAL = "vertical" }
+enum Axis { HORIZONTAL = "horizontal", VERTICAL = "vertical", }
 enum SizeMode {
     FIXED = "fixed",
     INTRINSIC = "intrinsic",
     BOUNDED = "bounded",
     FILL = "fill",
-    GROW = "grow"
+    GROW = "grow",
 }
 
-enum Align { START = "start", CENTER = "center", END = "end", STRETCH = "stretch" }
+enum Align { START = "start", CENTER = "center", END = "end", STRETCH = "stretch", }
 enum OverlayAnchor {
     CENTER = "center",
     TOP = "top",
     BOTTOM = "bottom",
     LEFT = "left",
-    RIGHT = "right"
+    RIGHT = "right",
 }
 
 
@@ -60,7 +62,7 @@ obj LayoutSpec {
 }
 
 
-enum LayoutSeverity { WARNING = "warning", ERROR = "error" }
+enum LayoutSeverity { WARNING = "warning", ERROR = "error", }
 enum LayoutError {
     INVALID_SPEC = "invalid_spec",
     INVALID_RELATION = "invalid_relation",
@@ -70,7 +72,7 @@ enum LayoutError {
     UNSATISFIABLE = "unsatisfiable",
     OVERFLOW = "overflow",
     UNSUPPORTED_AXIS_COUPLING = "unsupported_axis_coupling",
-    INTERNAL_INVARIANT = "internal_invariant"
+    INTERNAL_INVARIANT = "internal_invariant",
 }
 
 
@@ -135,7 +137,7 @@ enum LayoutRelationKind {
     ALIGN_START = "align_start",
     ALIGN_END = "align_end",
     ALIGN_CENTER = "align_center",
-    SAME_SIZE = "same_size"
+    SAME_SIZE = "same_size",
 }
 
 
@@ -174,5 +176,9 @@ obj LayoutState {
         next_relation_id: int = 1,
         measurement_cache: dict[str, MeasureEntry] = {},
         scroll_requests: dict[str, int] = {},
-        last_frame: LayoutFrame | None = None;
+        last_frame: LayoutFrame | None = None,
+        version: int = 0,
+        cache_key: str = "",
+        cache_diags: list[LayoutDiagnostic] = [],
+        refreshed: dict[str, int] = {};
 }

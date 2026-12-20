@@ -1,3 +1,5 @@
+"""The styled cell buffer: cell and style types, buffer drawing, and ANSI diffs between buffers."""
+
 obj StyleAttrs {
     has fg: int | None = None,
         bg: int | None = None,

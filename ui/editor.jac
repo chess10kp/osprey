@@ -1,3 +1,5 @@
+"""The prompt text editor: manages draft text, caret, selection, and history, and handles input events."""
+
 node AblePrompt(Prompt) {
     can on_insert with InsertText entry;
     can on_submit with Submit entry;

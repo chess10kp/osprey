@@ -16,7 +16,7 @@ impl VirtualTerminal._reset_cells {
     self.cursor_col = 0;
 }
 
-impl VirtualTerminal.write(data: str) -> None {
+impl VirtualTerminal.write(data: str) {
     if not data {
         return;
     }
@@ -28,7 +28,7 @@ impl VirtualTerminal.move_cursor(row: int, col: int) {
     self.write(f"\x1b[{row};{col}H");
 }
 
-impl VirtualTerminal.start -> None {
+impl VirtualTerminal.start {
     if self.started {
         return;
     }
@@ -39,7 +39,7 @@ impl VirtualTerminal.start -> None {
     self.restored = False;
 }
 
-impl VirtualTerminal.stop -> None {
+impl VirtualTerminal.stop {
     if self.restored and not self.started {
         return;
     }

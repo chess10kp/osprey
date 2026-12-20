@@ -1,3 +1,5 @@
+"""Layout data types and constructors: axis sizes, specs, relations, and validated mutations of layout state."""
+
 def fill_axis -> AxisSize;
 
 

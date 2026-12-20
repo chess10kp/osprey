@@ -1,3 +1,5 @@
+"""Entry point that launches the live shell demo, exiting with an error unless stdin and stdout are TTYs."""
+
 import os;
 import sys;
 

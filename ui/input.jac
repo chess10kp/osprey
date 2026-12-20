@@ -1,3 +1,5 @@
+"""Normalizes raw terminal input into host events: parses sequences, paste, resize, mouse, and Esc timeouts."""
+
 obj InputNormalizer {
     has buffer: str = "",
         paste_mode: bool = False,

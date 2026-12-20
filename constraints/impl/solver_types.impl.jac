@@ -57,7 +57,7 @@ impl Row.clone -> Row {
     return r;
 }
 
-impl Row.substitute(symbol: int, row: Row) -> None {
+impl Row.substitute(symbol: int, row: Row) {
     if symbol not in self.cells {
         return;
     }
@@ -66,7 +66,7 @@ impl Row.substitute(symbol: int, row: Row) -> None {
 }
 
 
-impl CostRow.insert_symbol(symbol: int, coefficient: LexWeight) -> None {
+impl CostRow.insert_symbol(symbol: int, coefficient: LexWeight) {
     if lex_is_zero(coefficient) {
         return;
     }
@@ -112,7 +112,7 @@ impl CostRow.clone -> CostRow {
     return copy;
 }
 
-impl CostRow.substitute(symbol: int, row: Row) -> None {
+impl CostRow.substitute(symbol: int, row: Row) {
     coefficient = self.cells.get(symbol);
     if coefficient is None {
         return;

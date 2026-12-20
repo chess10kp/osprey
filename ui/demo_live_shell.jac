@@ -1,3 +1,5 @@
+"""Runs the live demo shell: handles resize, key and host events, history, approvals, and streamed replies."""
+
 def _apply_resize(app: LiveShell, columns: int, rows: int);
 
 

@@ -1,15 +1,3 @@
-import from jaclang.osprey.ui.model { MainScreen }
-
-import from jaclang.osprey.ui.runtime_core {
-    create_session,
-    dispose_session,
-    append_child_session,
-    set_current_screen
-}
-
-import from jaclang.osprey.ui.events { dispatch_event }
-
-
 test "editor_insert advances caret" {
     p = Prompt(key="p");
     editor_insert(p, "ab");

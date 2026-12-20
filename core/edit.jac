@@ -1,3 +1,5 @@
+"""Text-editing helpers: exact-match string edits, line replacement, match counting, and unified diffs."""
+
 def apply_edit(source: str, old_text: str, new_text: str) -> str;
 
 def apply_multi_edit(source: str, edits: list[list[str]]) -> str;

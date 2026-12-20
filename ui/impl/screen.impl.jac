@@ -66,7 +66,7 @@ impl shell_insert_text(session: UiSession, shell: ShellScreen, text: str) {
 }
 
 
-impl shell_submit(session: UiSession, shell: ShellScreen) -> list[any] {
+impl shell_submit(session: UiSession, shell: ShellScreen) -> list[Effect] {
     event = Submit();
     dispatch_event(session, event, shell.prompt);
     if event.effects {

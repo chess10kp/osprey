@@ -1,3 +1,5 @@
+"""Projects transcript messages into a measured, cached, anchor-stable visible window and tracks its damage."""
+
 obj TranscriptMessage {
     has message_id: str,
         content: str = "",
@@ -64,7 +66,7 @@ def _line_ranges(proj: TranscriptProjection) -> list[dict[str, any]];
 def _visible_message_ids(proj: TranscriptProjection) -> list[str];
 
 
-def _anchor_at_offset(proj: TranscriptProjection, offset: int) -> (str, int);
+def _anchor_at_offset(proj: TranscriptProjection, offset: int) -> tuple[str, int];
 
 
 def _offset_for_anchor(

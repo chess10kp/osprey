@@ -1,3 +1,5 @@
+"""UI event types, side-effect descriptors, and dispatch of events through focus and modal targeting."""
+
 obj Effect {}
 
 

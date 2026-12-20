@@ -1,3 +1,5 @@
+"""Parses markup source into UI node trees via a tag registry, reporting errors and generated Jac code."""
+
 obj MarkupError {
     has path: str,
         message: str;
@@ -75,7 +77,7 @@ def _allowed_props(tag: str) -> set[str];
 def _parse_attrs(raw: str) -> dict[str, str];
 
 
-def _parse_markup(source: str) -> (list[_MarkupElem], list[MarkupError]);
+def _parse_markup(source: str) -> tuple[list[_MarkupElem], list[MarkupError]];
 
 
 def _coerce_value(raw: str, field: str) -> any;
@@ -102,7 +104,7 @@ def _instantiate_tracked(
     errors: list[MarkupError],
     gen_lines: list[str],
     var_counter: list[int],
-) -> (UiNode | None, str);
+) -> tuple[UiNode | None, str];
 
 
 def lower_markup(

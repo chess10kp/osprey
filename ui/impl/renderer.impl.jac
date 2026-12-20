@@ -10,6 +10,10 @@ impl set_node_contract(renderer: Renderer, n: UiNode, spec: LayoutSpec) {
 
 impl set_node_content(renderer: Renderer, n: UiNode, lines: list[str]) {
     nid = node_id(n);
+    prior = renderer.layout.content.get(nid);
+    if prior is not None and nid not in renderer.styled and prior.lines == lines {
+        return;
+    }
     renderer.styled.pop(nid, None);
     rev = renderer.content_revisions.get(nid, 0) + 1;
     renderer.content_revisions[nid] = rev;
@@ -108,10 +112,8 @@ impl render_frame(
             term.show_cursor();
         }
         ansi = ansi + f"\x1b[{cursor.row + 1};{cursor.col + 1}H";
-    } else {
-        if term.cursor_visible {
-            term.hide_cursor();
-        }
+    } elif term.cursor_visible {
+        term.hide_cursor();
     }
     synchronized_write(term, ansi);
     used_full_clear = "\x1b[2J" in ansi or "\x1b[3J" in ansi;

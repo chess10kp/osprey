@@ -1,3 +1,5 @@
+"""The damage-tracked renderer: computes dirty regions from layout changes and emits ANSI diffs."""
+
 def _rects_equal(a: Rect, b: Rect) -> bool;
 
 

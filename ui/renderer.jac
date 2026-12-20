@@ -1,3 +1,5 @@
+"""The damage-tracked renderer: owns node content, layout and cursor state and paints dirty cells to the terminal."""
+
 def create_renderer(columns: int = 80, rows: int = 24) -> Renderer;
 
 

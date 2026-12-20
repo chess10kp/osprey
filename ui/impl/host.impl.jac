@@ -40,10 +40,8 @@ impl run_host_tick(
         if loop.normalizer.buffer == "\x1b" {
             loop.normalizer.arm_esc(clock);
         }
-    } else {
-        if loop.normalizer.buffer == "\x1b" and loop.normalizer.esc_armed_at_ms < 0.0 {
-            loop.normalizer.arm_esc(clock);
-        }
+    } elif loop.normalizer.buffer == "\x1b" and loop.normalizer.esc_armed_at_ms < 0.0 {
+        loop.normalizer.arm_esc(clock);
     }
 
     esc_events = loop.normalizer.flush_esc_timeout(clock);

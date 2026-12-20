@@ -1,3 +1,5 @@
+"""The progress bar widget: a node that stores a clamped 0-1 value and renders it as a text bar."""
+
 walker SetProgress {
     has value: float = 0.0,
         handled: bool = False;

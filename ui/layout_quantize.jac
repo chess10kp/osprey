@@ -1,3 +1,5 @@
+"""Quantizes fractional layout sizes and edges into integer cell sizes that fit a given span."""
+
 glob:priv EPSILON: float = 1e-8;
 
 glob _NO_MIN: float = -1e308,

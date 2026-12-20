@@ -1,3 +1,5 @@
+"""Session lifecycle: owns UiSession state, node tracking, focus, capabilities, invalidation, and disposal."""
+
 obj RendererState {
     has layout: dict[str, dict[str, int]] = {},
         damage: list[dict[str, int]] = [],

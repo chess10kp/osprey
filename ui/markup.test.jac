@@ -1,10 +1,3 @@
-import from jaclang.osprey.ui.model { ordered_child_keys }
-
-import from jaclang.osprey.ui.runtime_core { create_session }
-
-import from jaclang.osprey.ui.screen { build_main_shell, }
-
-
 test "default_shell_registry has Osprey shell tags" {
     reg = default_shell_registry();
     assert "MainScreen" in reg.tags;

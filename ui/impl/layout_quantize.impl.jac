@@ -1,4 +1,10 @@
 impl _floor(value: float) -> int {
+    if value >= 4.0e18 {
+        return 4000000000000000000;
+    }
+    if value <= -4.0e18 {
+        return -4000000000000000000;
+    }
     t = int(value);
     if value >= 0.0 or float(t) == value {
         return t;

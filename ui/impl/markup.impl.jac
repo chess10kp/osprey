@@ -223,7 +223,7 @@ impl _parse_attrs(raw: str) -> dict[str, str] {
 }
 
 
-impl _parse_markup(source: str) -> (list[_MarkupElem], list[MarkupError]) {
+impl _parse_markup(source: str) -> tuple[list[_MarkupElem], list[MarkupError]] {
     errors: list[MarkupError] = [];
     roots: list[_MarkupElem] = [];
     stack: list[_MarkupElem] = [];
@@ -400,7 +400,7 @@ impl _instantiate_tracked(
     errors: list[MarkupError],
     gen_lines: list[str],
     var_counter: list[int],
-) -> (UiNode | None, str) {
+) -> tuple[UiNode | None, str] {
     if elem.tag not in registry.tags {
         errors.append(
             MarkupError(path=elem.path, message="unknown tag '" + elem.tag + "'",)

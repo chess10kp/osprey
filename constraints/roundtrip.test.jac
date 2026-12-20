@@ -1,23 +1,3 @@
-import from jaclang.osprey.constraints.algebra {
-    Constraint,
-    Expression,
-    StrengthTier,
-    Term,
-    Variable,
-}
-import from jaclang.osprey.constraints.results { SolveError, }
-import from jaclang.osprey.constraints.solver { Solver, }
-import from jaclang.osprey.constraints.layout_relations {
-    affine_constraint,
-    align_bottom,
-    height_nonnegative,
-    node_vars,
-    preferred_height,
-    vertical_flow,
-    width_nonnegative,
-}
-
-
 glob TOL: float = 1e-6;
 
 

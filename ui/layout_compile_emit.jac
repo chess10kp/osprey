@@ -1,3 +1,5 @@
+"""Compiles resolved layout specs into solver constraints with provenance tags for each node's edges."""
+
 def _req(v: float | None) -> float;
 
 

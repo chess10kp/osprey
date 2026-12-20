@@ -1,3 +1,5 @@
+"""Event bindings between source and target widgets: subscribe, unsubscribe and deliver."""
+
 obj Binding {
     has source_id: str,
         target_id: str,

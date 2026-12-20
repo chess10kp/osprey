@@ -1,3 +1,5 @@
+"""Projects markdown source into width-wrapped lines of styled spans for terminal rendering."""
+
 import re;
 
 

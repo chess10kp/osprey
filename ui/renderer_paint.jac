@@ -1,3 +1,5 @@
+"""Paints the laid-out UI tree into a cell buffer, including text, wrapped lines, and overlays."""
+
 def _blank_buffer(columns: int, rows: int) -> CellBuffer;
 
 

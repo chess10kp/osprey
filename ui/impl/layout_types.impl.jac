@@ -159,6 +159,7 @@ impl set_spec(state: LayoutState, target: UiNode, spec: LayoutSpec) -> MutationR
         return MutationResult(ok=False, diagnostics=diags);
     }
     state.specs[id_str] = spec;
+    state.version += 1;
     return _ok();
 }
 
@@ -261,6 +262,7 @@ impl add_relation(state: LayoutState, relation: LayoutRelation) -> MutationResul
 
     handle = RelationHandle(id=state.next_relation_id);
     state.next_relation_id += 1;
+    state.version += 1;
     state.relations[handle.id] = LayoutRelation(
         owner_id=relation.owner_id,
         source_id=relation.source_id,
@@ -280,6 +282,7 @@ impl remove_relation(state: LayoutState, handle: RelationHandle) -> MutationResu
         return _error(LayoutError.INVALID_RELATION, "unknown relation handle");
     }
     state.relations.pop(handle.id);
+    state.version += 1;
     return _ok();
 }
 
@@ -327,6 +330,7 @@ impl set_scroll_offset(
     if id_str not in state.specs {
         return _error(LayoutError.STALE_NODE, "scroll for unregistered node", [id_str]);
     }
+    state.version += 1;
     state.specs[id_str].scroll_vertical = True;
     state.scroll_requests[id_str] = max(0, requested_offset);
     ent = state.content.get(id_str);
@@ -353,6 +357,7 @@ impl clear_node(state: LayoutState, target: UiNode) -> MutationResult {
     for rid in doomed {
         state.relations.pop(rid);
     }
+    state.version += 1;
     state.specs.pop(id_str, None);
     state.content.pop(id_str, None);
     state.measurement_cache.pop(id_str, None);

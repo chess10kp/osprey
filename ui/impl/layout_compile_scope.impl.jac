@@ -8,8 +8,8 @@ impl _topology_error(message: str) -> LayoutDiagnostic {
 
 
 impl _z_index_of(screen: Screen, overlay: Overlay) -> int {
-    for edge in [edge screen->:Layer:->overlay] {
-        return int(edge.z_index);
+    for link in [edge screen->:Layer:->overlay] {
+        return int(link.z_index);
     }
     return 0;
 }
@@ -83,8 +83,8 @@ impl _walk_children(
         }
         seen[cid] = True;
         rank_val = 0;
-        for edge in [edge parent_target->:Child:->child] {
-            rank_val = int(edge.rank);
+        for link in [edge parent_target->:Child:->child] {
+            rank_val = int(link.rank);
             break;
         }
         scoped = _ScopedNode(

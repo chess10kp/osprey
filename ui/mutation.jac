@@ -1,3 +1,5 @@
+"""Structural edits to the UI node tree: attach, move, replace and detach ranked children."""
+
 glob RANK_GAP: int = 1024,
      MIN_RANK: int = 0;
 

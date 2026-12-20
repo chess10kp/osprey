@@ -218,7 +218,7 @@ impl ProcessTerminal.postinit {
     self._utf8 = Utf8StreamDecoder();
 }
 
-impl ProcessTerminal.write(data: str) -> None {
+impl ProcessTerminal.write(data: str) {
     if not data {
         return;
     }
@@ -261,7 +261,7 @@ impl ProcessTerminal._on_sigint(signum: int, frame: any) {
     }
 }
 
-impl ProcessTerminal.start -> None {
+impl ProcessTerminal.start {
     if self.started {
         return;
     }
@@ -295,7 +295,7 @@ impl ProcessTerminal.start -> None {
     }
 }
 
-impl ProcessTerminal.stop -> None {
+impl ProcessTerminal.stop {
     if self.restored and not self.started {
         return;
     }

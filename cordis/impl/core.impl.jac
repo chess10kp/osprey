@@ -27,7 +27,7 @@ impl EffectContext._log(msg: str) {
     }
 }
 
-impl EffectContext.set(key: str, value: object) {
+impl EffectContext.put(key: str, value: object) {
     if key in self.store {
         raise ValueError("coeffect key already provided: " + key);
     }
@@ -87,7 +87,7 @@ impl EffectContext.use(comp: Fiber) -> str {
     return comp.name;
 }
 
-impl EffectContext.unload(name: str) -> None {
+impl EffectContext.unload(name: str) {
     fiber = self.registry.get(name);
     if fiber is None {
         return;
@@ -136,7 +136,7 @@ impl EffectContext._refresh {
     }
 }
 
-impl EffectContext._activate(name: str) -> None {
+impl EffectContext._activate(name: str) {
     fiber = self.registry.get(name);
     if fiber is None or fiber.apply is None {
         return;
@@ -153,7 +153,7 @@ impl EffectContext._activate(name: str) -> None {
     }
 }
 
-impl EffectContext._notify(keys: list[str]) -> None {
+impl EffectContext._notify(keys: list[str]) {
     return;
 }
 

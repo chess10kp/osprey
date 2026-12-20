@@ -1,3 +1,5 @@
+"""Overlay layering: z-ordered paint and input order, modal open/close with focus save/restore, and focus traversal."""
+
 obj OverlayBounds {
     has x: int = 0,
         y: int = 0,

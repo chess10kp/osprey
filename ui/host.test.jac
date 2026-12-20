@@ -1,8 +1,3 @@
-import from jaclang.osprey.ui.virtual_terminal { VirtualTerminal, }
-
-import from jaclang.osprey.ui.input_events { TextEvent }
-
-
 test "host tick drains inject and maps interrupt" {
     loop = create_host_loop(esc_timeout_ms=50);
     term = VirtualTerminal(columns=20, rows=5);

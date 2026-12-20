@@ -1,3 +1,5 @@
+"""Terminal I/O: raw mode, escape-sequence control, size and signal handling, and input decoding."""
+
 import sys;
 import os;
 import signal;
@@ -85,13 +87,13 @@ obj ProcessTerminal(Terminal) {
         on_terminate: Callable[[], None] | None = None;
 
     def postinit;
-    def write(data: str) -> None;
+    def write(data: str);
     def _refresh_size;
     def _on_sigwinch(signum: int, frame: any);
     def _on_terminate_signal(signum: int, frame: any);
     def _on_sigint(signum: int, frame: any);
-    def start -> None;
-    def stop -> None;
+    def start;
+    def stop;
     def poll_input(timeout_s: float = 0.0) -> str;
 }
 

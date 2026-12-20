@@ -191,54 +191,54 @@ impl clear_ui_edges(n: UiNode) {
     if isinstance(n, UiContainer) {
         for child in list([n->:Child:->]) {
             clear_ui_edges(child);
-            for e in [edge n->:Child:->child] {
-                del e;
+            for e0 in [edge n->:Child:->child] {
+                del e0;
             }
         }
     }
     for target in list([n->:Owns:->]) {
-        for e in [edge n->:Owns:->target] {
-            del e;
+        for e1 in [edge n->:Owns:->target] {
+            del e1;
         }
     }
     for target in list([n->:Feeds:->]) {
-        for e in [edge n->:Feeds:->target] {
-            del e;
+        for e2 in [edge n->:Feeds:->target] {
+            del e2;
         }
     }
     for target in list([n->:FocusNext:->]) {
-        for e in [edge n->:FocusNext:->target] {
-            del e;
+        for e3 in [edge n->:FocusNext:->target] {
+            del e3;
         }
     }
     for parent in list([n<-:Child:<-]) {
-        for e in [edge parent->:Child:->n] {
-            del e;
+        for e4 in [edge parent->:Child:->n] {
+            del e4;
         }
     }
     for source in list([n<-:Owns:<-]) {
-        for e in [edge source->:Owns:->n] {
-            del e;
+        for e5 in [edge source->:Owns:->n] {
+            del e5;
         }
     }
     for source in list([n<-:Feeds:<-]) {
-        for e in [edge source->:Feeds:->n] {
-            del e;
+        for e6 in [edge source->:Feeds:->n] {
+            del e6;
         }
     }
     for source in list([n<-:FocusNext:<-]) {
-        for e in [edge source->:FocusNext:->n] {
-            del e;
+        for e7 in [edge source->:FocusNext:->n] {
+            del e7;
         }
     }
     for source in list([n<-:Layer:<-]) {
-        for e in [edge source->:Layer:->n] {
-            del e;
+        for e8 in [edge source->:Layer:->n] {
+            del e8;
         }
     }
     for target in list([n->:Layer:->]) {
-        for e in [edge n->:Layer:->target] {
-            del e;
+        for e9 in [edge n->:Layer:->target] {
+            del e9;
         }
     }
 }

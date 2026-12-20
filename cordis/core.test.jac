@@ -12,7 +12,7 @@ def render_v2_apply(ctx: EffectContext, fiber: Fiber);
 
 test "set is tracked and recoverable at root" {
     ctx = EffectContext();
-    ctx.set("model", "m1");
+    ctx.put("model", "m1");
     assert ctx.has_key("model");
     while ctx.root_frame {
         inv = ctx.root_frame.pop();
@@ -128,25 +128,25 @@ test "dispose_all leaves the context empty" {
 }
 
 impl model_apply(ctx: EffectContext, fiber: Fiber) {
-    ctx.set("model", "claude-sonnet-5");
-    ctx.set("model.health", "ok");
+    ctx.put("model", "claude-sonnet-5");
+    ctx.put("model.health", "ok");
 }
 
 
 impl tools_apply(ctx: EffectContext, fiber: Fiber) {
     m = ctx.get("model");
-    ctx.set("tools.read", "read_file(" + str(m) + ")");
-    ctx.set("tools.edit", "edit_file");
+    ctx.put("tools.read", "read_file(" + str(m) + ")");
+    ctx.put("tools.edit", "edit_file");
 }
 
 
 impl render_apply(ctx: EffectContext, fiber: Fiber) {
-    ctx.set("renderer", "plain");
-    ctx.set("slash./render", "render_v1");
+    ctx.put("renderer", "plain");
+    ctx.put("slash./render", "render_v1");
 }
 
 
 impl render_v2_apply(ctx: EffectContext, fiber: Fiber) {
-    ctx.set("renderer", "ansi");
-    ctx.set("slash./render", "render_v2");
+    ctx.put("renderer", "ansi");
+    ctx.put("slash./render", "render_v2");
 }

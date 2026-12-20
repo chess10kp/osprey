@@ -1,9 +1,11 @@
+"""Data types for the constraint solver: symbol kinds, tableau rows, cost rows, edit info, and mutation journals."""
+
 enum SymbolKind {
     INVALID = "invalid",
     EXTERNAL = "external",
     SLACK = "slack",
     ERROR = "error",
-    DUMMY = "dummy"
+    DUMMY = "dummy",
 }
 
 
@@ -26,7 +28,7 @@ obj Row {
     def coefficient_for(symbol: int) -> float;
     def add(delta: float) -> float;
     def clone -> Row;
-    def substitute(symbol: int, row: Row) -> None;
+    def substitute(symbol: int, row: Row);
 }
 
 
@@ -34,11 +36,11 @@ obj CostRow {
     has constant: LexWeight = LexWeight(),
         cells: dict[int, LexWeight] = {};
 
-    def insert_symbol(symbol: int, coefficient: LexWeight) -> None;
+    def insert_symbol(symbol: int, coefficient: LexWeight);
     def insert_row(other: Row, coefficient: LexWeight);
     def remove_symbol(symbol: int);
     def clone -> CostRow;
-    def substitute(symbol: int, row: Row) -> None;
+    def substitute(symbol: int, row: Row);
 }
 
 

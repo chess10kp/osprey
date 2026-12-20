@@ -1,3 +1,5 @@
+"""Formats, numbers, and commits the live shell's transcript turns, pushing and rewriting messages in the app state."""
+
 def _format_turn(role: str, body: str) -> str;
 
 

@@ -1,4 +1,17 @@
+"""Computes the layout: resolves partitions along each axis and places nodes into a frame of cells."""
+
 def _fail(diagnostics: list[LayoutDiagnostic]) -> LayoutResult;
+
+
+def _refresh_frame(state: LayoutState, order: list[_ScopedNode]);
+
+
+def _axis_content_sensitive(size: AxisSize) -> bool;
+
+
+def _layout_key(
+    state: LayoutState, order: list[_ScopedNode], viewport: Viewport,
+) -> str;
 
 
 def _overflow_warning(node_ids: list[str]) -> LayoutDiagnostic;
@@ -19,7 +32,7 @@ def _place_axis(
     ends: dict[str, int],
     warnings: list[LayoutDiagnostic],
     horizontal: bool,
-) -> None;
+);
 
 
 def _structural_naturals(

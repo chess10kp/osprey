@@ -1,3 +1,5 @@
+"""Compiles the UI node tree into constraint-solver variables, partitions, and layout diagnostics."""
+
 def _wants(phase: str, horizontal: bool) -> bool;
 
 

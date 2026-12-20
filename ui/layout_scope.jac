@@ -1,3 +1,5 @@
+"""Collects the nodes and overlays of a layout tree into an ordered scope with parent links and topology errors."""
+
 obj _ScopedNode {
     has target: UiNode,
         id_str: str = "",

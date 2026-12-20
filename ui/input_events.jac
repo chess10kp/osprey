@@ -1,3 +1,5 @@
+"""Input event types (text, key, paste, resize, mouse, stream, EOF, interrupt) and bracketed-paste constants."""
+
 glob ESC: str = "\x1b",
      BRACKETED_PASTE_START: str = "\x1b[200~",
      BRACKETED_PASTE_END: str = "\x1b[201~";

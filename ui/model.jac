@@ -1,3 +1,5 @@
+"""The UI tree model: node and edge types for screens, regions, and overlays, plus ordered-child queries."""
+
 node UiNode {
     has key: str = "";
 }

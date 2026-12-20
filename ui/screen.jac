@@ -1,3 +1,5 @@
+"""Builds and manages the main shell screen, wiring header, transcript, status, prompt, and approval overlay."""
+
 obj ShellScreen {
     has screen: MainScreen,
         header: Header,
@@ -32,7 +34,7 @@ def shell_ids(shell: ShellScreen) -> ShellIdSnapshot;
 def shell_insert_text(session: UiSession, shell: ShellScreen, text: str);
 
 
-def shell_submit(session: UiSession, shell: ShellScreen) -> list[any];
+def shell_submit(session: UiSession, shell: ShellScreen) -> list[Effect];
 
 
 def shell_cancel(session: UiSession, shell: ShellScreen);

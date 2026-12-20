@@ -1,3 +1,5 @@
+"""Data types for the renderer: damage rects, frame results, ANSI diffs, cursor state, and Renderer state."""
+
 obj DamageRect {
     has rect: Rect = Rect(),
         reason: str = "";

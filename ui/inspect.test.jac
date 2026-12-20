@@ -1,18 +1,3 @@
-import from jaclang.osprey.ui.model { MainScreen, Prompt, TranscriptView }
-
-import from jaclang.osprey.ui.runtime_core {
-    append_child_session,
-    create_session,
-    set_current_screen,
-    set_focus,
-    record_invalidation
-}
-
-import from jaclang.osprey.ui.bindings { subscribe, }
-
-import from jaclang.osprey.ui.events { InsertText, }
-
-
 test "dump_graph is deterministic for the same topology" {
     handle = create_session();
     session = handle.session;

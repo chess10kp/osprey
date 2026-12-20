@@ -1,3 +1,5 @@
+"""Compiles layout relations like left-of, above, and align into constraint terms for the layout solver."""
+
 def _emit_relation(
     result: CompileResult,
     rid: int,

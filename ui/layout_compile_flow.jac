@@ -1,3 +1,5 @@
+"""Flow layout compilation: sizes, allocates, and emits child spans along an axis for stacked containers."""
+
 def _flow_weight(size: AxisSize) -> float;
 
 

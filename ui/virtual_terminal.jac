@@ -1,3 +1,5 @@
+"""An in-memory test terminal that records writes, queues injected input and events, and emulates a cell grid."""
+
 obj Cell {
     has ch: str = " ",
         style: str = "";
@@ -19,10 +21,10 @@ obj VirtualTerminal(Terminal) {
 
     def postinit;
     def _reset_cells;
-    def write(data: str) -> None;
+    def write(data: str);
     def move_cursor(row: int, col: int);
-    def start -> None;
-    def stop -> None;
+    def start;
+    def stop;
     def inject(data: str);
     def inject_resize(columns: int, rows: int);
     def inject_sigint;

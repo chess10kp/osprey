@@ -17,25 +17,22 @@ editor and transcript stack.
 | `constraints/` | The constraint layout solver |
 | `cordis/` | Composition core: revertible effects and reactive coeffects |
 | `core/` | Edit and diff kernel |
+| `counter.jac`, `impl/` | The counter benchmark app |
+| `bench/` | Benchmark harness (paths are hard-coded to the VM it was run on) |
 
-## Where it lives
+## Building
 
-Osprey is developed inside the Jac repository at `jac/jaclang/osprey`, where
-the `jac hack` workspace is built on it, and is mirrored here with
-`git subtree`. Make changes in the Jac repository; from its root:
-
-```bash
-# bring changes made here into jac
-git subtree pull --prefix=jac/jaclang/osprey https://github.com/chess10kp/osprey.git main --squash
-# publish changes made in jac back here
-git subtree push --prefix=jac/jaclang/osprey https://github.com/chess10kp/osprey.git main
-```
-
-Try the demo from a Jac checkout:
+Osprey is written for [NeoJac](https://github.com/jaseci-labs) 0.6.x. The counter benchmark is the
+smallest app:
 
 ```bash
-jac run jac/jaclang/osprey/ui/demo_entry.jac
+neojac build          # builds the `counter` app (dist/counter-linux-x86_64)
+neojac check ui/demo_entry.jac
 ```
+
+Tests run with `neojac test` using `archwire.with-tests.jac.txt` as the archwire (copy it over
+`archwire.jac`); the test-only wires crash the native build, so builds use the plain archwire.
+See [docs/NEOJAC-PORT.md](docs/NEOJAC-PORT.md) for the port notes, benchmark numbers and known gaps.
 
 ## Acknowledgements
 

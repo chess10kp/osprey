@@ -1,6 +1,3 @@
-import from jaclang.osprey.ui.terminal { synchronized_write }
-
-
 test "start enables paste and alternate screen; stop restores" {
     term = VirtualTerminal(columns=40, rows=12);
     assert term.restored;
@@ -53,7 +50,7 @@ test "inject_resize updates size and notifies" {
 
 test "inject_sigint restores terminal" {
     hits = [0];
-    term = VirtualTerminal(on_interrupt=lambda() { hits[0] = hits[0] + 1; },);
+    term = VirtualTerminal(on_interrupt=lambda { hits[0] = hits[0] + 1; },);
     term.start();
     assert not term.restored;
     term.inject_sigint();

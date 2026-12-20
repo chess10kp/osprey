@@ -1,3 +1,5 @@
+"""Debugging inspection tools that dump the UI graph, layout, damage, and bindings and validate session invariants."""
+
 obj InspectFinding {
     has kind: str,
         detail: str;

@@ -1,3 +1,5 @@
+"""Manages the effect context: fibers, coeffect store, and inverse-based rollback on unload or swap."""
+
 import sys;
 
 
@@ -33,7 +35,7 @@ obj EffectContext {
     def has_key(key: str) -> bool;
     def get(key: str) -> object;
     def _log(msg: str);
-    def set(key: str, value: object);
+    def put(key: str, value: object);
     def unset(key: str);
     def _record(inv: Inverse);
     def effect(
@@ -45,11 +47,11 @@ obj EffectContext {
     );
 
     def use(comp: Fiber) -> str;
-    def unload(name: str) -> None;
+    def unload(name: str);
     def swap(old_name: str, comp: Fiber) -> str;
     def _recover_frame(name: str);
     def _refresh;
-    def _activate(name: str) -> None;
-    def _notify(keys: list[str]) -> None;
+    def _activate(name: str);
+    def _notify(keys: list[str]);
     def dispose_all;
 }

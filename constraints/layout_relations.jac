@@ -1,3 +1,5 @@
+"""Builds layout variables and the relational and alignment constraints between them."""
+
 def node_vars(base_id: int) -> dict[str, Variable];
 
 

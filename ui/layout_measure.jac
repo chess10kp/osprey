@@ -1,3 +1,5 @@
+"""Measures natural text width and wrapped line height, with a per-widget cache invalidated by revisions."""
+
 def natural_width(lines: list[str]) -> int;
 
 

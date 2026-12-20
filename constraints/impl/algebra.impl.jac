@@ -114,7 +114,18 @@ impl add_expressions(a: Expression, b: Expression) -> Expression {
 
 
 impl constraint_key(c: Constraint) -> str {
-    e = normalize_expression(c.expression);
+    return constraint_key_normalized(
+        Constraint(
+            expression=normalize_expression(c.expression),
+            relation=c.relation,
+            strength=c.strength,
+        )
+    );
+}
+
+
+impl constraint_key_normalized(c: Constraint) -> str {
+    e = c.expression;
     parts: list[str] = [];
     parts.append(c.relation.value);
     parts.append(c.strength.value);
